@@ -39,6 +39,10 @@ export interface Config {
   /** `CHROMIUM_DISABLE_DEV_SHM=1`: the container's Chromium writes the memory
    *  it would put in `/dev/shm` (Docker's 64 MB default) to `/tmp`. */
   chromiumDisableDevShm: boolean;
+  /** `RO_HOUSING_DISABLE_ISSUES=1`: the Report button's routes are not
+   *  registered, so they answer 404 and the web app hides the button. Set in
+   *  the container, where reports would stay on the box (docs/issues.md). */
+  issuesDisabled: boolean;
   /** `PUBLIC_ORIGIN`: the app's origin as the browser sees it, bare. The
    *  sign-in routes refuse a POST whose Origin is not this one; the Host and
    *  Origin guards let it through. */
@@ -111,6 +115,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port,
     webOrigins: set(env.WEB_ORIGINS),
     chromiumDisableDevShm: env.CHROMIUM_DISABLE_DEV_SHM === "1",
+    issuesDisabled: env.RO_HOUSING_DISABLE_ISSUES === "1",
     publicOrigin,
     ward,
     trustedProxies: (env.AUTH_TRUSTED_PROXIES ?? "")

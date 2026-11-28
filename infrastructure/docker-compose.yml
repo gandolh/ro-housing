@@ -27,6 +27,9 @@ services:
       PORT: "${RO_HOUSING_PORT:-8809}"
       RO_HOUSING_DB: /data/ro-housing.db
       RO_HOUSING_ISSUES_DIR: /data/issues
+      # Reports made here would stay on the box, out of Claude's reach: the
+      # Report button is a local-run feature (docs/issues.md).
+      RO_HOUSING_DISABLE_ISSUES: "1"
     volumes:
       # The database and the Report button's files. Bind-mounted from the host
       # so they survive deploys; a local dir by default, for a dev `up`.

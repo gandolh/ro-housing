@@ -149,3 +149,34 @@ describe("the API behind sign-in", () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe("the API with the Report button turned off", () => {
+  let app: FastifyInstance;
+
+  beforeAll(async () => {
+    app = await buildApp(loadConfig({ PUBLIC_ORIGIN: PUBLIC, HOST: "0.0.0.0", RO_HOUSING_DISABLE_ISSUES: "1" }));
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("answers 404 on both issue routes for a signed-in session", async () => {
+    const login = await app.inject({
+      method: "POST",
+      url: "/ro-housing-api/auth/login",
+      headers: { origin: PUBLIC, host: "example.com" },
+      payload: { username: "owner", password: "a long test passphrase" },
+    });
+    expect(login.statusCode).toBe(200);
+    const cookie = String(login.headers["set-cookie"]).split(";")[0]!;
+    const status = await app.inject({ url: "/ro-housing-api/api/issues", headers: { cookie, host: "example.com" } });
+    expect(status.statusCode).toBe(404);
+    const post = await app.inject({
+      method: "POST",
+      url: "/ro-housing-api/api/issues",
+      headers: { cookie, origin: PUBLIC, host: "example.com" },
+      payload: { body: "a report" },
+    });
+    expect(post.statusCode).toBe(404);
+  });
+});

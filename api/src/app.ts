@@ -65,7 +65,7 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
   await app.register(sourcesRoutes);
   await app.register(listingsRoutes);
   await app.register(refreshRoutes);
-  await app.register(issuesRoutes, { dir: issuesDir() });
+  if (!config.issuesDisabled) await app.register(issuesRoutes, { dir: issuesDir() });
   await app.register(savedRoutes, { fillable: options.wicket !== undefined });
   if (options.wicket) await app.register(fillRoutes, { wicket: options.wicket });
   return app;

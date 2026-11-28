@@ -1,6 +1,8 @@
 # User-reported issues
 
-There's a **Report an issue** button in the web UI. Clicking it opens a modal where the user writes feedback. On submit, the API writes a single Markdown file to `issues/` at the repo root (or `RO_HOUSING_ISSUES_DIR`). On the VPS that is `/data/issues` in the container, on the data volume: reading them means fetching them from the box first.
+There's a **Report an issue** button in the web UI. Clicking it opens a modal where the user writes feedback. On submit, the API writes a single Markdown file to `issues/` at the repo root (or `RO_HOUSING_ISSUES_DIR`).
+
+The button is a local-run feature. In the container (the VPS) a report would land on the box's data volume, where Claude never reads it, so the compose file sets `RO_HOUSING_DISABLE_ISSUES=1`: the API doesn't register the issue routes, `GET /api/issues` answers 404, and the web app hides the button when it sees that 404. Any other failure keeps the button, with `—/—` for the counter. `RO_HOUSING_ISSUES_DIR` stays in the compose file, so turning the switch off brings the old folder back. Reports filed on the VPS before 2026-11-28 are still in `/data/issues` on the box.
 
 This is intentionally not a bug tracker. It's a one-way channel: user → Claude. Claude reads the files, builds a plan, implements the fix, then deletes the file directly with `rm`. There is no in-app "resolve" button.
 

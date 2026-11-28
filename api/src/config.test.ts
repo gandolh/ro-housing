@@ -27,11 +27,19 @@ describe("loadConfig", () => {
       port: 3000,
       webOrigins: undefined,
       chromiumDisableDevShm: false,
+      issuesDisabled: false,
       publicOrigin: "http://127.0.0.1:5173",
       ward: undefined,
       trustedProxies: [],
       wicket: undefined,
     });
+  });
+
+  it("turns the Report button's routes off only with RO_HOUSING_DISABLE_ISSUES=1", () => {
+    expect(loadConfig({}).issuesDisabled).toBe(false);
+    expect(loadConfig({ RO_HOUSING_DISABLE_ISSUES: "1" }).issuesDisabled).toBe(true);
+    expect(loadConfig({ RO_HOUSING_DISABLE_ISSUES: "0" }).issuesDisabled).toBe(false);
+    expect(loadConfig({ RO_HOUSING_DISABLE_ISSUES: "true" }).issuesDisabled).toBe(false);
   });
 
   it("turns Fill the gaps on only with both Wicket settings", () => {
