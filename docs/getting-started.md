@@ -58,7 +58,7 @@ The web app is built for `/ro-housing/`; `RO_HOUSING_BASE` moves it at build tim
 
 ## First use
 
-1. **Sources.** Tick the sites you want and paste a search-results URL from each, such as `https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara`, then press Save. imobiliare.ro and storia.ro start ticked, and the seven agency sites start unticked.
+1. **Sources.** Tick the sites you want and paste a search-results URL from each, such as `https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara`, then press Save. storia.ro and the imobiliare.ro RSS feed start ticked; imobiliare.ro's search page (which answers 403) and the seven agency sites start unticked.
 2. **Listings.** Press Refresh. The scrapers run one site after another, and a strip above the table says how many listings each site gave or why it failed. Every Refresh adds a point to each listing's price history.
 3. **Saved.** Paste one listing's link and press Fetch details, or press "save" on a row in Listings. Check the draft, fill the gaps, add a note and press Save. A link that is already saved shows "Already saved" with Edit instead of fetching again.
 

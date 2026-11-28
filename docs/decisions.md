@@ -40,7 +40,7 @@ Originally opted into "strict TS only" — no Vitest, no ESLint, no Prettier —
 With 9 sources hit in parallel, our request pattern looks more bot-like. Sequentially, with normal request spacing, we look like a tab-switching user. Refresh takes a few extra seconds; that's fine.
 
 ### `enabled` flag persisted in DB, not in code
-The user toggles sources on/off from the UI. Sources start with `enabled=0` except `imobiliare` and `storia`. The DB seed only inserts on conflict-ignore, so re-running boot never overrides user choices. Since 2026-11-04 the RSS feed source (`imobiliare-feed`) starts enabled too, with its URL filled in.
+The user toggles sources on/off from the UI. Sources start with `enabled=0` except `storia` and, since 2026-11-04, the RSS feed source (`imobiliare-feed`, with its URL filled in). The DB seed only inserts on conflict-ignore, so re-running boot never overrides user choices. `imobiliare`, the search page, started enabled until 2026-11-28; it has answered 403 since 2026-10-16, so a fresh database now starts with it unticked, and a database that already has the row keeps its tick box.
 
 ### Adapter registry is a plain object map
 `adapters/index.ts` exports `ADAPTER_REGISTRY: Record<string, Adapter>`. Considered file-system auto-discovery (read every `*.ts` in adapters/, import dynamically). Rejected — 9 files is small enough that explicit registration is clearer and survives bundling.

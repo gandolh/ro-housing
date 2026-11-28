@@ -19,14 +19,24 @@ db.pragma("foreign_keys = ON");
 db.exec(readFileSync(SCHEMA_PATH, "utf8"));
 addMissingColumns(db);
 
-const DEFAULT_ENABLED = new Set(["imobiliare", "storia", "imobiliare-feed"]);
+/** The sources a new database starts with ticked. imobiliare.ro's search is
+ *  left out: it has answered 403 since 2026-10-16, and its RSS feed is what
+ *  works for imobiliare now. */
+export const DEFAULT_ENABLED: ReadonlySet<string> = new Set(["storia", "imobiliare-feed"]);
 
-// INSERT OR IGNORE: a source already in the database keeps the user's URL and
-// tick box; only a source new to it gets the defaults.
-const seed = db.prepare(`INSERT OR IGNORE INTO sources (id, display_name, search_url, enabled) VALUES (?, ?, ?, ?)`);
-for (const a of Object.values(ADAPTER_REGISTRY)) {
-  seed.run(a.id, a.displayName, a.defaultSearchUrl ?? null, DEFAULT_ENABLED.has(a.id) ? 1 : 0);
+/** Inserts a row for every registered source with the defaults. INSERT OR
+ *  IGNORE: a source already in the database keeps the user's URL and tick box;
+ *  only a source new to it gets the defaults. */
+export function seedSources(database: Database.Database): void {
+  const seed = database.prepare(
+    `INSERT OR IGNORE INTO sources (id, display_name, search_url, enabled) VALUES (?, ?, ?, ?)`,
+  );
+  for (const a of Object.values(ADAPTER_REGISTRY)) {
+    seed.run(a.id, a.displayName, a.defaultSearchUrl ?? null, DEFAULT_ENABLED.has(a.id) ? 1 : 0);
+  }
 }
+
+seedSources(db);
 
 // One-shot migration: DBs from before the per-source `enabled` flag existed
 // were seeded with enabled=0 for every source. Bump PRAGMA user_version and
