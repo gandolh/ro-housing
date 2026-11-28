@@ -54,3 +54,12 @@ All settled. None of them is open.
 ## Owner decisions
 
 - None. The default is the controller's call (2026-11-28), since the site refuses the search.
+
+## Outcome
+
+Done 2026-11-28 (e89f824). `DEFAULT_ENABLED` in `api/src/db/index.ts` holds `storia` and `imobiliare-feed`; the seed is
+now `seedSources(database)`, called once when the module loads, so `api/src/db/defaults.test.ts` can run it again on a
+`:memory:` database. The test checks storia and the feed ticked, imobiliare.ro's search unticked, and a row's tick box
+kept across a second seed. `docs/decisions.md` and `docs/getting-started.md` list the new defaults. `npm run check`
+passed. Nothing changes on the VPS: its database already has the row. Ships with the next `node cli.ts ro-housing
+server`.

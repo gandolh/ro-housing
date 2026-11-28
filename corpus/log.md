@@ -409,3 +409,9 @@ brief 33 (a server switch the compose file sets, and the web app hides the butto
 calls: a fresh database starts with imobiliare.ro's search unticked (brief 34), and the shared-origin sessions stay as
 built. Two entries were already answered: every redirect hop has been checked since 2026-11-06, and the container
 checks needed nothing. ro-housing-31 deployed in the owner's rollout of 2026-11-28 (68ad432).
+
+## [2026-11-28] done | Brief 34: imobiliare.ro's search starts unticked on a fresh database
+
+`DEFAULT_ENABLED` drops `imobiliare` (403 since 2026-10-16); the feed and storia stay ticked. The seed became
+`seedSources()` for a test that runs it twice. A deployed database keeps its row, so the VPS sees no change. e89f824.
+[Brief](briefs/done/34-imobiliare-search-starts-unticked.md).

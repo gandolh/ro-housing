@@ -49,7 +49,9 @@ Brief 32 (the colour mode kept under `ro-housing.theme`, the bare `theme` read o
 - **Scraping** (2026-10-27). A failed or disconnected Chromium is relaunched on the next call.
 - **imobiliare.ro's RSS feed** (2026-11-04). A source that lists new Timișoara flats for sale,
   title and link only, once per Refresh; no listing page fetched
-  ([16](../briefs/done/16-imobiliare-rss-feed.md)).
+  ([16](../briefs/done/16-imobiliare-rss-feed.md)). Since 2026-11-28 a fresh database starts with
+  the feed ticked and imobiliare.ro's search page, which answers 403, unticked
+  ([34](../briefs/done/34-imobiliare-search-starts-unticked.md)).
 - **hitchmosher.ro** (2026-11-04). Off by the owner's choice; its default search URL is stale
   ([13](../briefs/done/13-hitchmosher-stale-search-url-note.md), [docs/adapters.md](../../docs/adapters.md)).
 - **Research** (2026-11-04). [01](../briefs/done/01-research-firecrawl-and-ollama.md) closed: no
