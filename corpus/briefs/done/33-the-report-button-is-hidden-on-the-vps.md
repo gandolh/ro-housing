@@ -75,3 +75,17 @@ All settled. None of them is open.
 
 - Settled 2026-11-28 (owner): hide the Report button on the VPS. The switch's name, its place in the server and the
   404 rule are the controller's calls.
+
+## Outcome
+
+Built 2026-11-28 (89905c8). One deviation from the steps: the switch is a `Config` field, `issuesDisabled`, read by
+`loadConfig` from `RO_HOUSING_DISABLE_ISSUES === "1"` beside `chromiumDisableDevShm`, rather than a separate
+`issuesDisabled(env)` function, so `buildApp` gets it with the rest of the config and the app test passes it without
+touching `process.env`. `buildApp` skips `issuesRoutes` when it is on. `ReportIssueButton` renders nothing once
+`GET /api/issues` has answered 404, and keeps today's `—/—` button on any other failure. The compose file sets the switch
+with a comment; `RO_HOUSING_ISSUES_DIR` stays. `docs/issues.md` says the button is a local-run feature.
+
+Checked: `npm run check` passed. New tests: the switch for unset, `1`, `0` and `true` (`config.test.ts`); both issue routes
+answer 404 to a signed-in session with it on (`app.test.ts`); the button with a normal answer, a 404 and a 500
+(`ReportIssueButton.test.tsx`). Skipped: the dev-server walk (`curl` on `/api/issues` and a look at the header); the
+app test injects the same request, and the component test renders the same 404.

@@ -1,5 +1,5 @@
 ---
-summary: One call left from the 2026-11-04 build run, now a brief (2026-11-28 grill): the Report button hidden on the VPS (33). imobiliare.ro's search starts unticked since brief 34 (2026-11-28). The shared-origin sessions, the scrape endpoint's hops and the container checks were closed the same day.
+summary: Nothing open. The calls the 2026-11-04 build run made were all settled on 2026-11-28: the Report button is hidden on the VPS (brief 33), imobiliare.ro's search starts unticked (brief 34), and the shared-origin sessions, the scrape endpoint's hops and the container checks were closed. The shared-origin sessions, the scrape endpoint's hops and the container checks were closed the same day.
 updated: 2026-11-28
 ---
 
@@ -7,16 +7,6 @@ updated: 2026-11-28
 
 Each came up while building briefs 13 to 17 and 19 on 2026-11-04. The run took the conservative option
 and went on; nothing here blocks anything.
-
-## The Report button on the VPS
-
-The button writes a Markdown file per report into `issues/`, which Claude reads in the repo
-([docs/issues.md](../../docs/issues.md)). In the container that folder is `/data/issues`, on the
-data volume, so reports made on the VPS sit on the box, not in the repo.
-
-- **Taken:** keep the button and keep the files on the volume, so none is lost.
-- **Answered 2026-11-28 (owner):** hide the button on the VPS. Built by
-  [brief 33](../briefs/todo/33-the-report-button-is-hidden-on-the-vps.md), which deletes this entry.
 
 ## Closed 2026-11-28
 
@@ -28,3 +18,4 @@ data volume, so reports made on the VPS sit on the box, not in the repo.
   "Every hop of a fetch is checked").
 - **What the built container was not asked to do:** nothing to decide; the first deploys showed no gap.
 - **imobiliare.ro's search on a fresh database:** starts unticked since brief 34 (2026-11-28).
+- **The Report button on the VPS:** hidden there since brief 33 (2026-11-28); reports work on a local run.

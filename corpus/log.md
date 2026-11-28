@@ -415,3 +415,9 @@ checks needed nothing. ro-housing-31 deployed in the owner's rollout of 2026-11-
 `DEFAULT_ENABLED` drops `imobiliare` (403 since 2026-10-16); the feed and storia stay ticked. The seed became
 `seedSources()` for a test that runs it twice. A deployed database keeps its row, so the VPS sees no change. e89f824.
 [Brief](briefs/done/34-imobiliare-search-starts-unticked.md).
+
+## [2026-11-28] done | Brief 33: the Report button is hidden on the VPS
+
+`RO_HOUSING_DISABLE_ISSUES=1` in the compose file keeps the issue routes unregistered (404), and the web app hides the
+button on that 404. The owner's answer in the 2026-11-28 grill. 89905c8. Ready for deploy: `node cli.ts ro-housing all`.
+[Brief](briefs/done/33-the-report-button-is-hidden-on-the-vps.md).
