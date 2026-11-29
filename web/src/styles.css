@@ -17,14 +17,14 @@
 @theme {
   /* The console, re-ruled: warm paper, ink rules and one burnt-ochre accent.
      Each colour is light-dark(light, dark); color-scheme on :root picks one. */
-  --color-paper: light-dark(#f3f2ee, #11110f);
-  --color-panel: light-dark(#fefdfb, #23221e);
-  --color-panel-alt: light-dark(#efede6, #2c2b26);
+  --color-paper: light-dark(#eceef1, #111316);
+  --color-panel: light-dark(#ffffff, #1d2024);
+  --color-panel-alt: light-dark(#f5f7f8, #2b2d30);
   --color-ink: light-dark(#15140f, #edebe4);
   --color-ink-dim: light-dark(#58554c, #b1ada3);
   --color-ink-faint: light-dark(#6f6b62, #9a968c);
-  --color-rule: light-dark(#15140f, #8a867b);
-  --color-rule-soft: light-dark(#d6d3c9, #3d3b35);
+  --color-rule: light-dark(#15140f, #84878a);
+  --color-rule-soft: light-dark(#d5d9df, #34383e);
   --color-accent: light-dark(#a35100, #eb9a4a);
   --color-accent-soft: light-dark(#f8ecdc, #3e2c17);
   --color-on-accent: light-dark(#fffdf9, #1a1206);
@@ -34,7 +34,7 @@
   --color-bad-soft: light-dark(#f7dcdc, #3c1a1a);
   --color-warn: light-dark(#7f5300, #e8b04e);
   --color-focus: light-dark(#15140f, #edebe4);
-  --color-scrim: light-dark(rgb(21 20 15 / 0.3), rgb(0 0 0 / 0.6));
+  --color-scrim: light-dark(rgb(17 19 22 / 0.3), rgb(0 0 0 / 0.6));
 
   /* Type: Source Code Pro (self-hosted, main.tsx), one face. Sizes 12 14 16 18 20, nothing under 12. */
   --font-mono: "Source Code Pro Variable", ui-monospace, "Cascadia Code", Menlo, Monaco, Consolas, monospace;

@@ -65,3 +65,27 @@ All settled. None of them is open.
 
 - Asked 2026-11-29 (owner): gray tones instead of beige for the app backgrounds. The exact grays, the gap rule and the
   five apps are the controller's calls, matching the estate's gray apps.
+
+## Outcome
+
+Built 2026-11-29, inline in the main session.
+
+- **Tokens** (`web/src/styles.css`): paper `#eceef1`/`#111316`, panel `#ffffff`/`#1d2024`, rule-soft
+  `#d5d9df`/`#34383e`, from the shared table. Panel-alt (the head band, column heads, the current tab, a row
+  under the pointer) sits between paper and panel. On light, keeping its old offset below the paper would have
+  put ink-faint on it at 4.36, so it sits halfway between paper and panel instead: `#f5f7f8` (OKLCH 97.5). On
+  dark it keeps its old offset above the paper: `#2b2d30`. The light rule is ink and stays. The dark rule was
+  a warm gray (`#8a867b`, hue 90, chroma 0.017), so it became `#84878a` at its old luminance. The light
+  scrim moved from `rgb(21 20 15)` to `rgb(17 19 22)`.
+- **No warm neutral left:** paper, panel, panel-alt, rule-soft and the dark rule all pass the hue check.
+- **Page to surface gap**, OKLCH lightness: light 94.8 → 100.0 (5.2), dark 18.6 → 24.2 (5.6).
+- **Contrast:** `web/src/contrast.test.ts` checks every text and edge pairing against paper, panel and
+  panel-alt in both modes, and all 56 pass. The lowest are light ink-faint on paper (4.57, was 4.74), light
+  accent on paper (4.84) and the dark rule on panel-alt (3.82, at least 3:1).
+- **Shots:** `corpus/verify/2026-11-29-gray-not-beige/`, before and after for Listings and Saved at 1280x800
+  light and 390x844 dark (full page, `e2e/shots.spec.ts` against the dev servers with a scratch database and
+  `docs/images/demo-seed.mjs`). A pixel sample of the ground reads `#f3f2ee` → `#eceef1` and `#11110f` →
+  `#111316`.
+- **Checks:** `npm run check` passed.
+- **Seen, not this brief's:** in the Saved table at 1280 px, the `+TVA` marks of the Freidorf row overlap the
+  price and €/m² columns. Only colours changed here, so the overlap was there before.

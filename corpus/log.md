@@ -425,3 +425,9 @@ button on that 404. The owner's answer in the 2026-11-28 grill. 89905c8. Ready f
 ## [2026-11-29] todo | Brief 35: the page sits on gray, not beige
 
 Filed from the owner's ask of 2026-11-29: the paper and soft-rule tokens move to the estate's cool grays; text and accent stay.
+
+Built the same day. Paper, panel and rule-soft come from the shared gray table. Panel-alt sits halfway
+between paper and panel: the old offset from the paper would have put faint text on it at 4.36. The dark
+rule keeps its luminance as a gray. The repo's contrast test passes (56 pairs). `docs/design.md` has the new
+values. Shots are in `verify/2026-11-29-gray-not-beige/`. Ships with `node cli.ts ro-housing deploy`. See
+[briefs/done/35-the-page-sits-on-gray-not-beige.md](briefs/done/35-the-page-sits-on-gray-not-beige.md).

@@ -17,16 +17,18 @@ This is a tool, not a brochure. It stays dense and fast to scan, and it takes it
 
 Defined in `web/src/styles.css` under `@theme`, as `light-dark(<light>, <dark>)`. `<html data-theme>` (`light`, `dark` or `system`) sets `color-scheme`, so the page follows without a class. A first visit shows light; the choice lives in `localStorage` (`ro-housing.theme`; the bare `theme` is read once to carry an old choice over) and is set in the Account dialog. Use the tokens as Tailwind classes (`bg-panel`, `text-ink-dim`, `border-rule-soft`).
 
+Since 2026-11-29 (brief 35) the neutrals are cool grays instead of warm ones, because the owner asked for gray backgrounds instead of beige. They match the estate's other gray apps. Text, the accent and the state colours didn't change.
+
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `paper` | `#f3f2ee` | `#11110f` | The page ground. |
-| `panel` | `#fefdfb` | `#23221e` | The island, its rows, the bars, menus and dialogs. |
-| `panel-alt` | `#efede6` | `#2c2b26` | The head band, column heads, the current tab, a row under the pointer. |
+| `paper` | `#eceef1` | `#111316` | The page ground. |
+| `panel` | `#ffffff` | `#1d2024` | The island, its rows, the bars, menus and dialogs. |
+| `panel-alt` | `#f5f7f8` | `#2b2d30` | The head band, column heads, the current tab, a row under the pointer. |
 | `ink` | `#15140f` | `#edebe4` | Text, the solid button. |
 | `ink-dim` | `#58554c` | `#b1ada3` | Secondary text, labels, stale rows. |
 | `ink-faint` | `#6f6b62` | `#9a968c` | Placeholders and disabled controls only. |
-| `rule` | `#15140f` | `#8a867b` | The island's frame and every control's border. |
-| `rule-soft` | `#d6d3c9` | `#3d3b35` | Row lines and quiet dividers. |
+| `rule` | `#15140f` | `#84878a` | The island's frame and every control's border. |
+| `rule-soft` | `#d5d9df` | `#34383e` | Row lines and quiet dividers. |
 | `accent` | `#a35100` | `#eb9a4a` | The current tab's top rule, the `new` mark, a dirty row's `modified`. |
 | `accent-soft` | `#f8ecdc` | `#3e2c17` | The chosen menu item, the replace-draft notice. |
 | `on-accent` | `#fffdf9` | `#1a1206` | Text on a solid accent. |
