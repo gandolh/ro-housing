@@ -421,3 +421,7 @@ checks needed nothing. ro-housing-31 deployed in the owner's rollout of 2026-11-
 `RO_HOUSING_DISABLE_ISSUES=1` in the compose file keeps the issue routes unregistered (404), and the web app hides the
 button on that 404. The owner's answer in the 2026-11-28 grill. 89905c8. Ready for deploy: `node cli.ts ro-housing all`.
 [Brief](briefs/done/33-the-report-button-is-hidden-on-the-vps.md).
+
+## [2026-11-29] todo | Brief 35: the page sits on gray, not beige
+
+Filed from the owner's ask of 2026-11-29: the paper and soft-rule tokens move to the estate's cool grays; text and accent stay.
