@@ -41,15 +41,12 @@ function storia(over: Partial<Source> = {}): Source {
   };
 }
 
-/** The path of an API call without its prefix; throws when the prefix is
- *  missing, so a call that skips base.ts's API_BASE fails the test. */
 function apiPath(input: string): string {
   const path = input.split("?")[0]!;
   if (!path.startsWith("/ro-housing-api/")) throw new Error(`no /ro-housing-api prefix: ${input}`);
   return path.slice("/ro-housing-api".length);
 }
 
-/** Routes fetch calls by method and path (query ignored); counts each. */
 function mockApi(routes: Record<string, () => unknown>) {
   const calls: string[] = [];
   vi.stubGlobal(
@@ -116,7 +113,6 @@ describe("<App> tabs", () => {
     await user.type(url, "https://www.storia.ro/ro/rezultate");
     expect(screen.getByText("1 unsaved")).toBeInTheDocument();
 
-    // A Refresh elsewhere ran storia and it failed.
     sources = [storia({ lastRunAt: Date.now(), lastRunOk: false })];
     await user.click(screen.getByRole("tab", { name: "Listings" }));
     await user.click(screen.getByRole("tab", { name: "Sources" }));

@@ -62,7 +62,6 @@ const insertStmt = db.prepare(`
   RETURNING *
 `);
 
-/** Throws better-sqlite3's SQLITE_CONSTRAINT_UNIQUE when the URL is saved. */
 export function insertSaved(
   input: SavedInput,
   site: string,

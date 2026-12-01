@@ -1,7 +1,6 @@
 import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// A stand-in for playwright's chromium: each test queues what launch() does.
 const launch = vi.hoisted(() => vi.fn());
 vi.mock("playwright", () => ({ chromium: { launch } }));
 
@@ -103,7 +102,7 @@ describe("browserFilter", () => {
       "http://169.254.169.254/latest/meta-data/",
       "http://localhost:3000/",
       "https://inside.example/admin",
-      "https://unknown.example/", // no address at all
+      "https://unknown.example/",
       "file:///etc/passwd",
       "not a url",
     ]) {
@@ -132,9 +131,6 @@ describe("browserFilter", () => {
   });
 });
 
-/** A context and page with just what `guardPage` and `fetchRenderedHtml`
- *  touch: the route handler and the DevTools session are kept for the test to
- *  drive. */
 function fakeContext() {
   let routeHandler: ((route: unknown) => Promise<void>) | undefined;
   const cdp = Object.assign(new EventEmitter(), { send: vi.fn(async () => ({})) });
@@ -190,7 +186,7 @@ describe("guardPage", () => {
 
     const paused = (requestId: string, url: string, redirectedRequestId?: string) =>
       f.cdp.emit("Fetch.requestPaused", { requestId, request: { url }, redirectedRequestId });
-    paused("1", "https://storia.example/"); // a first request: the route handler judged it
+    paused("1", "https://storia.example/");
     paused("2", "https://storia.example/ro/oferta/x", "1");
     paused("3", "http://127.0.0.1:8809/api/saved", "2");
     await vi.waitFor(() => expect(f.cdp.send).toHaveBeenCalledTimes(4));

@@ -19,7 +19,6 @@ describe("theme", () => {
     saveTheme("dark");
     applyTheme("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    // A reload reads the device again.
     delete document.documentElement.dataset.theme;
     expect(readTheme()).toBe("dark");
     applyTheme(readTheme());

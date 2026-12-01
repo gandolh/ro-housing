@@ -120,8 +120,6 @@ describe("loadSeedConfig", () => {
 });
 
 describe("loadEnvFile", () => {
-  // Fails when this module moves deeper: the repo root is found by `../../`, and an `.env` that is
-  // no longer found would not be an error, only silently unread.
   it("finds the repo root from where config.ts sits", () => {
     expect(existsSync(join(REPO_ROOT, ".env.example"))).toBe(true);
     expect(ENV_FILE).toBe(join(REPO_ROOT, ".env"));

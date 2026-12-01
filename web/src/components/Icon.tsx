@@ -62,8 +62,6 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-/** A 24-unit line icon in the current colour. `fill` fills it (a saved bookmark, the `new` dot). Decorative:
- *  the control around it carries the name. */
 export function Icon({
   name,
   size = 16,

@@ -41,8 +41,6 @@ describe("originAllowed", () => {
   });
 });
 
-// A bare Fastify instance with the hook and stand-in routes, driven with
-// inject(): nothing listens on a port and the real database is not opened.
 describe("refuseOtherOrigins", () => {
   let app: FastifyInstance;
 
@@ -69,7 +67,6 @@ describe("refuseOtherOrigins", () => {
     expect(read.statusCode).toBe(403);
     expect(read.json()).toEqual({ error: "requests from other websites are refused" });
 
-    // A plain HTML form post: no CORS preflight, so only the Origin check stops it.
     const post = await app.inject({
       method: "POST",
       url: "/api/issues",

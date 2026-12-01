@@ -4,7 +4,6 @@ CREATE TABLE IF NOT EXISTS sources (
   search_url   TEXT,
   enabled      INTEGER NOT NULL DEFAULT 0,
   last_run_at  INTEGER,
-  -- last_run_count: listings the last successful run returned, NULL after a failed one; added 2026-11-04, see db/migrate.ts.
   last_run_count INTEGER,
   last_run_ok  INTEGER
 );
@@ -16,7 +15,6 @@ CREATE TABLE IF NOT EXISTS listings (
   url          TEXT NOT NULL,
   title        TEXT,
   price_eur    INTEGER,
-  -- price_plus_vat: 1 when the price is before VAT ("+ TVA"); added 2026-10-27, see db/migrate.ts.
   price_plus_vat INTEGER,
   rooms        INTEGER,
   sqm          REAL,
@@ -37,9 +35,6 @@ CREATE TABLE IF NOT EXISTS price_history (
 CREATE INDEX IF NOT EXISTS listings_source ON listings(source_id);
 CREATE INDEX IF NOT EXISTS listings_last_seen ON listings(last_seen);
 
--- Apartments the user saved by pasting a listing link. Separate from
--- `listings`: these values were confirmed or typed by the user, and a Refresh
--- must never overwrite them. `raw_json` keeps what the page said at fetch time.
 CREATE TABLE IF NOT EXISTS saved (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   url          TEXT NOT NULL UNIQUE,

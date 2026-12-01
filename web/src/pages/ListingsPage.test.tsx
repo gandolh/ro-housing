@@ -5,7 +5,6 @@ import type { Listing, Source } from "../api.ts";
 import { ListingsPage } from "./ListingsPage.tsx";
 
 const DAY = 86_400_000;
-// storia's last run succeeded at RUN; imobiliare's last run failed.
 const RUN = Date.UTC(2026, 9, 27, 12, 0);
 
 function source(over: Partial<Source>): Source {
@@ -41,16 +40,12 @@ function listing(id: number, title: string, sourceId: string, lastSeen: number):
 
 const SOURCES = [source({}), source({ id: "imobiliare", displayName: "imobiliare.ro", lastRunOk: false })];
 const LISTINGS = [
-  // Seen by storia's last run (stamped a moment before the run itself).
   listing(1, "Seen in the last run", "storia", RUN - 200),
   listing(2, "Gone since three days", "storia", RUN - 3 * DAY),
-  // imobiliare's last run failed: its newest row marks its last good run.
   listing(3, "Seen in the last good run", "imobiliare", RUN - 2 * DAY),
   listing(4, "Gone before the last good run", "imobiliare", RUN - 5 * DAY),
 ];
 
-/** The path of an API call without its prefix; throws when the prefix is
- *  missing, so a call that skips base.ts's API_BASE fails the test. */
 function apiPath(input: string): string {
   const path = input.split("?")[0]!;
   if (!path.startsWith("/ro-housing-api/")) throw new Error(`no /ro-housing-api prefix: ${input}`);
@@ -149,7 +144,6 @@ describe("<ListingsPage> staleness", () => {
 describe("<ListingsPage> a Refresh that finds nothing", () => {
   it("warns about the source, and its listings are not dimmed by that run", async () => {
     let refreshed = false;
-    // After the Refresh, storia's last run is newer than every row but found nothing.
     const after = [
       source({ lastRunAt: RUN + DAY, lastRunCount: 0 }),
       source({ id: "imobiliare", displayName: "imobiliare.ro", lastRunOk: false }),
@@ -224,7 +218,6 @@ describe("<ListingsPage> when the API is down", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: string) => {
-        // Vite's proxy answers 502 with a plain-text body when the API is not running.
         if (!up) return new Response("", { status: 502, headers: { "Content-Type": "text/plain" } });
         const body = apiPath(input) === "/api/sources" ? SOURCES : LISTINGS;
         return new Response(JSON.stringify(body), { status: 200 });

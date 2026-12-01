@@ -16,46 +16,31 @@ import {
   fillViewSchema,
 } from "./schema.ts";
 
-/** A job this app started: whose page it reads and what it asked for. */
 interface OwnJob {
   url: string;
   fields: DetailField[];
   startedAt: number;
 }
 
-/** Wicket keeps a finished answer 10 minutes and the form polls until the
- *  job ends, so an id older than this is long gone on Wicket's side too. */
 const FORGET_AFTER_MS = 2 * 60 * 60_000;
 
-/** The part of a job the form sees: never Wicket's id for another app's job. */
 function view(id: string, job: WicketJob) {
   return { id, ticket: job.ticket, nowServing: job.nowServing, position: job.position, status: job.status };
 }
 
 const LOST = "Wicket lost the job; press Fill the gaps again.";
 
-/** What this feature takes from `buildApp`. */
 export interface FillOptions {
   wicket: WicketClient;
 }
 
-/** The status and sentence for a Wicket that refused or could not be reached. */
 function refusal(err: WicketError): { status: 502 | 503; error: string } {
   return err.code === "queue_full"
     ? { status: 503, error: "Wicket's queue is full; try again in a while." }
     : { status: 502, error: err.message };
 }
 
-/**
- * "Fill the gaps" on a Saved draft: one Wicket job per press, reading the
- * page text Fetch details kept (details/pageText.ts) for the fields the draft
- * still has empty. Registered only when `WICKET_URL` and `WICKET_TOKEN` are
- * both set; otherwise these routes are 404s. The browser never talks to
- * Wicket, and the token never leaves the server. Refresh, Fetch details and
- * the search adapters never call it.
- */
 export const fillRoutes: FastifyPluginAsyncZod<FillOptions> = async (app, { wicket }) => {
-  // The ids this app started: the form may see and cancel only those.
   const ownJobs = new Map<string, OwnJob>();
 
   const forgetOld = () => {
@@ -116,7 +101,6 @@ export const fillRoutes: FastifyPluginAsyncZod<FillOptions> = async (app, { wick
       try {
         job = await wicket.get(id, wait, app.shutdownSignal);
       } catch (err) {
-        // The shutdown cut the poll; Wicket still has the job, and the form polls again once the app is back.
         if (app.shutdownSignal.aborted) return reply.code(503).send({ error: RESTARTING });
         if (!(err instanceof WicketError)) throw err;
         const { status, error } = refusal(err);

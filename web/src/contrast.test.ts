@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(`${import.meta.dirname}/styles.css`, "utf8");
 
-/** The colour tokens of styles.css: name to [light, dark], from `light-dark(<light>, <dark>)`. */
 function tokens(): Record<string, [string, string]> {
   const out: Record<string, [string, string]> = {};
   for (const m of css.matchAll(/--color-([a-z-]+): light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\);/g)) {
@@ -33,7 +32,6 @@ const pick = (name: string, theme: 0 | 1): string => {
   return pair[theme];
 };
 
-// [text token, surface token]: every pair the app draws body text with.
 const BODY: [string, string][] = [
   ["ink", "paper"],
   ["ink", "panel"],
@@ -57,11 +55,9 @@ const BODY: [string, string][] = [
   ["on-accent", "accent"],
   ["bad", "panel-alt"],
   ["ok", "panel-alt"],
-  // Inverted controls: paper on an ink fill (primary buttons, highlighted rows).
   ["paper", "ink"],
 ];
 
-// [edge token, surface token]: borders and icons, which need 3:1.
 const PARTS: [string, string][] = [
   ["rule", "paper"],
   ["rule", "panel"],

@@ -1,8 +1,6 @@
 import closeWithGrace from "close-with-grace";
 import { ConfigError, databasePath, issuesDir, loadConfig, loadEnvFile, type Config } from "./config.ts";
 
-// First: fills the environment from the repo root's .env. The app is imported after it, because the
-// database module reads RO_HOUSING_DB when it loads.
 loadEnvFile();
 const { buildApp } = await import("./app.ts");
 const { closeBrowser, configureBrowser } = await import("./lib/playwright.ts");
@@ -21,10 +19,6 @@ const app = await buildApp(config, {
   wicket: config.wicket && wicketClient(config.wicket),
   server: {
     logger: true,
-    // Longer than the proxy keeps an idle upstream connection (Caddy: 2 minutes), so the proxy never
-    // sends a request down a socket the server has just closed. connectionTimeout and requestTimeout
-    // stay at Fastify's defaults: a refresh answers only when every source is done, which can take
-    // minutes (docs/decisions.md).
     keepAliveTimeout: 125_000,
   },
 });
@@ -46,8 +40,6 @@ try {
   process.exit(1);
 }
 
-// SIGINT, SIGTERM or an uncaught error: stop taking requests, finish those in flight, close the
-// browser and exit. After 10 s it exits anyway.
 closeWithGrace({ delay: 10_000, logger: app.log }, async ({ signal, err }) => {
   if (err) app.log.error({ err }, "closing after an uncaught error");
   else app.log.info(`closing on ${signal ?? "request"}`);

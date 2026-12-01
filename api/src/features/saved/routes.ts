@@ -44,9 +44,6 @@ const EMPTY_DRAFT = {
   pricePlusVat: null,
 } as unknown as DetailFields;
 
-// What the page said, keyed by normalized URL, held until the user saves the
-// draft so raw_json records the scrape and not the user's edits. Small and
-// in-memory: a restart between Fetch and Save only loses the debugging copy.
 const recentScrapes = new Map<string, { rawJson: string; fetchedAt: number }>();
 const MAX_RECENT = 50;
 
@@ -60,8 +57,6 @@ function remember(url: string, raw: unknown, fetchedAt: number): void {
   }
 }
 
-/** What "Fill the gaps" gave for a draft, added to its scrape so raw_json
- *  says which fields came from the model and which model it was. */
 export function recordAiFill(url: string, model: string, values: Record<string, unknown>): void {
   const scrape = recentScrapes.get(url);
   if (!scrape || Object.keys(values).length === 0) return;
@@ -75,15 +70,11 @@ function isUniqueViolation(err: unknown): boolean {
   return (err as { code?: string } | null)?.code === "SQLITE_CONSTRAINT_UNIQUE";
 }
 
-/** What this feature takes from `buildApp`. */
 export interface SavedOptions {
-  /** Whether "Fill the gaps" is on: the draft's button shows only then. */
   fillable?: boolean;
 }
 
 export const savedRoutes: FastifyPluginAsyncZod<SavedOptions> = async (app, { fillable = false }) => {
-  // Reads one listing page into a draft. Saves nothing: the user confirms or
-  // edits the draft and POSTs it to /api/saved.
   app.post(
     "/api/saved/scrape",
     { schema: { body: scrapeInputSchema, response: { 200: scrapeResultSchema, 400: errorSchema } } },
@@ -119,7 +110,6 @@ export const savedRoutes: FastifyPluginAsyncZod<SavedOptions> = async (app, { fi
         const page = await fetchListingPage(url);
         const ex = extractDetails(page.html, url);
         const fetchedAt = Date.now();
-        // Kept for "Fill the gaps", which never fetches the page again.
         if (fillable) pageTexts.set(url, pageText(page.html, url));
         remember(
           url,

@@ -1,11 +1,6 @@
 import type { ChatMessage } from "../../../lib/wicket.ts";
 import { DETAIL_FIELDS, PARTITIONINGS, sane, type DetailField, type DetailFields } from "./extract.ts";
 
-/**
- * Each field as the model is told it: the Romanian words a listing uses and
- * the conventions the extractor follows, as in the research's prompt
- * (docs/research-firecrawl-ollama.md).
- */
 const FIELD_HINTS: Record<DetailField, string> = {
   title: "the listing's headline (titlu), as the page writes it",
   priceEur: "the asking price in euro (preț), a whole number; not the price per m²",
@@ -29,11 +24,6 @@ const OPEN_MARK = "<<<LISTING PAGE>>>";
 const CLOSE_MARK = "<<<END LISTING PAGE>>>";
 const MARKER = /<<<\s*(?:END\s+)?LISTING\s+PAGE\s*>>>/gi;
 
-/**
- * The page text between the two marker lines. Any copy of a marker inside the
- * text is removed first, repeatedly, so the page cannot close its own fence or
- * rebuild a marker from the pieces left after a removal.
- */
 export function fence(text: string): string {
   let clean = text;
   for (let before = ""; before !== clean;) {
@@ -43,7 +33,6 @@ export function fence(text: string): string {
   return `${OPEN_MARK}\n${clean}\n${CLOSE_MARK}`;
 }
 
-/** The messages for one page: the fields asked for, then the fenced page text. */
 export function fillMessages(text: string, fields: DetailField[]): ChatMessage[] {
   const system = [
     "You read one Romanian apartment listing page and return these fields as JSON:",
@@ -58,8 +47,6 @@ export function fillMessages(text: string, fields: DetailField[]): ChatMessage[]
   ];
 }
 
-/** Ollama's `format`: a JSON schema with every asked field nullable, and
- *  partitioning held to its four values. */
 export function fillSchema(fields: DetailField[]): Record<string, unknown> {
   const property = (f: DetailField) =>
     f === "partitioning"
@@ -73,15 +60,8 @@ export function fillSchema(fields: DetailField[]): Record<string, unknown> {
   };
 }
 
-/** Thrown when the model's answer is not a JSON object. */
 export class FillAnswerError extends Error {}
 
-/**
- * The model's answer as values for the asked fields only: anything else is
- * dropped, a value of the wrong type is dropped, and the rest go through the
- * extractor's sanity ranges (`sane()`). Only non-null values come back, so
- * the form never blanks a field because of the model.
- */
 export function mergeFill(answer: string, fields: DetailField[]): Partial<DetailFields> {
   let parsed: unknown;
   try {

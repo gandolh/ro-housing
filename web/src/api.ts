@@ -7,9 +7,6 @@ export interface Source {
   enabled: boolean;
   lastRunAt: number | null;
   lastRunOk: boolean | null;
-  /** Listings the last successful run returned: 0 means it found none, which
-   *  usually means the site changed. Null after a failed run or before the
-   *  API kept count. */
   lastRunCount: number | null;
 }
 
@@ -20,7 +17,6 @@ export interface Listing {
   url: string;
   title: string | null;
   priceEur: number | null;
-  /** The card gave the price before VAT ("+ TVA"). */
   pricePlusVat: boolean;
   rooms: number | null;
   sqm: number | null;
@@ -36,7 +32,6 @@ export interface RefreshResult {
     ok: boolean;
     count: number;
     errorMsg?: string;
-    /** Set when the run worked but found no listings. */
     warning?: string;
   }[];
 }
@@ -44,21 +39,17 @@ export interface RefreshResult {
 export const PARTITIONINGS = ["decomandat", "semidecomandat", "nedecomandat", "circular"] as const;
 export type Partitioning = (typeof PARTITIONINGS)[number];
 
-/** The facts about one apartment that a listing page can carry. */
 export interface ApartmentFields {
   title: string | null;
   priceEur: number | null;
   rooms: number | null;
   sqm: number | null;
-  /** 0 = parter, -1 = demisol. */
   floor: number | null;
   floorsTotal: number | null;
   yearBuilt: number | null;
   location: string | null;
   partitioning: Partitioning | null;
   imageUrl: string | null;
-  /** The price is before VAT ("+ TVA", "fără TVA"). Part of the price, not
-   *  one of the counted fields. */
   pricePlusVat: boolean | null;
 }
 
@@ -78,7 +69,6 @@ export interface SavedApartment extends SavedInput {
 export interface ScrapeResult {
   url: string;
   site: string;
-  /** Set when this link is already saved; nothing was fetched. */
   existing: SavedApartment | null;
   draft: ApartmentFields | null;
   found: (keyof ApartmentFields)[];
@@ -87,25 +77,19 @@ export interface ScrapeResult {
     kind: "blocked" | "not_found" | "unreachable";
     message: string;
   } | null;
-  /** "Fill the gaps" is on (the server has Wicket's settings). */
   fillable?: boolean;
 }
 
-/** The fields "Fill the gaps" may ask the model for: the ten a page can give. */
 export type FillField = Exclude<keyof ApartmentFields, "pricePlusVat">;
 
-/** A "Fill the gaps" job, as ro-housing's API passes Wicket's on. */
 export interface FillJob {
   id: string;
-  /** Wicket's ticket line: this job's number and the one running now. */
   ticket?: number;
   nowServing?: number;
   position?: number;
   status: "queued" | "running" | "done" | "failed" | "cancelled";
-  /** On `done`: the values the model gave for the asked fields, checked. */
   values?: Partial<ApartmentFields>;
   model?: string;
-  /** On `failed` or `cancelled`: why. */
   error?: string | null;
 }
 
@@ -122,10 +106,6 @@ export class ApiError extends Error {
 
 const UNREACHABLE = "Can't reach the API: is it running?";
 
-/** Why a call to the API failed, as a sentence. fetch rejects with a
- *  TypeError when nothing answers at all; Vite's proxy answers 502 (older
- *  Vites 500), with no JSON body, when the API itself is not running. Else the
- *  API's own error ("a refresh is already running") or "HTTP 500". */
 export function apiErrorMessage(err: unknown): string {
   if (err instanceof TypeError) return UNREACHABLE;
   if (err instanceof ApiError) {
@@ -138,8 +118,6 @@ export function apiErrorMessage(err: unknown): string {
 
 const unauthorizedListeners = new Set<() => void>();
 
-/** Hear of every 401: the session ended (or never was). auth.ts asks the
- *  server again, and the gate shows the login page. Returns an unsubscribe. */
 export function onUnauthorized(listener: () => void): () => void {
   unauthorizedListeners.add(listener);
   return () => {
@@ -147,7 +125,6 @@ export function onUnauthorized(listener: () => void): () => void {
   };
 }
 
-/** A call to the API, under its browser-visible prefix (base.ts). */
 function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${API_BASE}${path}`, init);
 }
@@ -196,7 +173,6 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url, missing }),
     }).then(jsonOrApiError<FillJob>),
-  /** Waits up to 25 seconds on the server for the job to change. */
   pollFill: (id: string) => apiFetch(`/api/saved/fill/${encodeURIComponent(id)}?wait=25`).then(jsonOrApiError<FillJob>),
   cancelFill: (id: string) =>
     apiFetch(`/api/saved/fill/${encodeURIComponent(id)}`, { method: "DELETE" }).then(jsonOrApiError<FillJob>),

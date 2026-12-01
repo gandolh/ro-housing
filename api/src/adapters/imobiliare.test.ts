@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-// Two made-up cards shaped like imobiliare.ro's search results (the site has
-// answered with a bot check since 2026-10-16, so there is no real page to
-// keep): a discounted flat with its crossed-out old price, a developer's card
-// with a discount blurb before the price, and a new build priced before VAT.
 const SEARCH_PAGE = `
 <html><body>
   <article class="listing-card">

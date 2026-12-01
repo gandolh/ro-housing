@@ -4,7 +4,6 @@ import { cn } from "../../lib/cn.ts";
 import { Icon } from "../Icon.tsx";
 
 type SelectProps = Omit<ComponentProps<typeof BaseSelect.Root<string>>, "items" | "multiple"> & {
-  /** Every choice with the label the trigger shows for it (base-ui rule 10). */
   items: Record<string, ReactNode>;
 };
 
@@ -55,7 +54,6 @@ export function SelectPopup({ children, className }: SelectPopupProps) {
 }
 
 type SelectItemProps = ComponentPropsWithoutRef<typeof BaseSelect.Item> & {
-  /** A second line under the label (a source's last run); the trigger still shows only the label. */
   detail?: ReactNode;
 };
 

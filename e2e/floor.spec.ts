@@ -1,12 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, openTab, SCREENS, setTheme, test } from "./fixtures.ts";
 
-// The Floor's browser checks, on every screen in both themes: a visible focus ring on every control, no running
-// transition under prefers-reduced-motion, no sideways scroll at 390 px, and the theme switch.
-
 const THEMES = ["light", "dark"] as const;
 
-/** Tabs through the open screen; every element that takes keyboard focus shows a 2px or thicker outline. */
 async function everyFocusShowsARing(page: Page): Promise<string[]> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const bad: string[] = [];

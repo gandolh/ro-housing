@@ -3,9 +3,7 @@ import { errorSchema } from "../../lib/error-body.ts";
 import { issueCreatedSchema, issueInputSchema, issueStatusSchema } from "./schema.ts";
 import { createIssueStore, MAX_ISSUES } from "./store.ts";
 
-/** What this feature takes from `buildApp`. */
 export interface IssuesOptions {
-  /** The folder the issues are written to (`issuesDir()` in config.ts); made when the plugin starts. */
   dir: string;
 }
 

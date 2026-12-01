@@ -10,27 +10,18 @@ import { Button } from "./ui/Button.tsx";
 
 interface Props {
   listings: Listing[];
-  /** Each source's last run, which says which of its listings are stale. */
   sources: Source[];
-  /** Opens the listing in the Saved tab's fetch-and-confirm flow. */
   onSave: (listing: Listing) => void;
 }
 
-/** Rows from one run share its timestamp, and the source's run is stamped just
- *  after them; the margin absorbs that gap and some clock skew. */
 const STALE_MARGIN_MS = 5_000;
 
-/** For each source, the time of its last successful run that found anything:
- *  the run itself when the last run succeeded, else its newest `lastSeen`.
- *  A listing seen before that is stale, likely delisted. */
 export function staleCutoffs(sources: Source[], listings: Listing[]): Map<string, number> {
   const cutoffs = new Map<string, number>();
   for (const l of listings) {
     cutoffs.set(l.sourceId, Math.max(cutoffs.get(l.sourceId) ?? 0, l.lastSeen));
   }
   for (const s of sources) {
-    // A run that found nothing doesn't count: the site more likely changed than
-    // took every listing down at once.
     if (s.lastRunOk && s.lastRunAt !== null && s.lastRunCount !== 0) {
       cutoffs.set(s.id, s.lastRunAt);
     }
@@ -48,7 +39,6 @@ const HEAD = "h-9 whitespace-nowrap border-b border-rule bg-panel-alt px-2 text-
 const CELL = "h-[52px] px-2 py-[7px] align-middle";
 const NUM = `${CELL} whitespace-nowrap text-right`;
 
-/** The ochre dot and the word for a listing first seen two days ago or less. */
 function NewMark() {
   return (
     <span className="mr-2 inline-flex items-center gap-[5px] whitespace-nowrap align-[1px] text-xs font-bold text-accent">
@@ -58,7 +48,6 @@ function NewMark() {
   );
 }
 
-/** The hollow ring before the Age of a row its source's last refresh didn't find. */
 function StaleRing() {
   return <Icon name="ring" size={12} className="mr-1 inline align-[-1px] text-ink-dim" />;
 }
@@ -198,7 +187,6 @@ function CardItem({ listing: l, stale, onSave }: RowProps) {
   );
 }
 
-/** The key under the table: what the ring and the dot mean. */
 function Key() {
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-rule bg-panel-alt px-4 py-2.5 text-xs font-medium text-ink-dim">

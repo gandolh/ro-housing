@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// The real app on a throwaway database, with Ward on a stubbed issuer.
 const issues = mkdtempSync(join(tmpdir(), "ro-housing-ward-link-test-"));
 process.env.RO_HOUSING_DB = ":memory:";
 process.env.RO_HOUSING_ISSUES_DIR = issues;
@@ -25,7 +24,6 @@ function clientKey(): string {
   return Buffer.from(JSON.stringify({ ...jwk, kid: "test-key" })).toString("base64url");
 }
 
-/** Ward's discovery document and nothing else: the link start needs no more. */
 const wardStub: typeof fetch = async (input) => {
   const url = String(input);
   if (url.endsWith("/.well-known/openid-configuration")) {

@@ -14,7 +14,6 @@ const OWNER = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-/** A signed-in session with Ward on; the link call answers as the test says. */
 function stubAuth(linkAnswer: (body: unknown) => Response) {
   const linkBodies: unknown[] = [];
   const fetchStub = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

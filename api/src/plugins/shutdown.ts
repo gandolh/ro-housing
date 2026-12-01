@@ -1,15 +1,12 @@
 import type { FastifyPluginAsync } from "fastify";
 import fp from "fastify-plugin";
 
-/** Why the signal aborted; a route that sees it answers `RESTARTING`. */
 export const SHUTTING_DOWN = "the server is shutting down";
 
-/** What a request cut by the shutdown answers (503). */
 export const RESTARTING = "The server is restarting; try again in a moment.";
 
 declare module "fastify" {
   interface FastifyInstance {
-    /** Aborts when the app starts to close. Long jobs (a refresh, a Wicket poll) take it. */
     shutdownSignal: AbortSignal;
   }
 }

@@ -15,7 +15,6 @@ const toneClass: Record<Tone, string> = {
   accent: "border-accent bg-accent text-on-accent",
 };
 
-/** A square chip: a source key, a run result. Sentence case, never tracked capitals. */
 export function Badge({ tone = "default", className, children, ...props }: BadgeProps) {
   return (
     <span

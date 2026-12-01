@@ -3,8 +3,6 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { testApp } from "../../testing/test-app.ts";
 
-// The routes run on the real store, on a throwaway database set before the module loads. The page fetch
-// and the DNS check are stand-ins: nothing here touches the network.
 process.env.RO_HOUSING_DB = ":memory:";
 
 const page = vi.hoisted(() => ({
@@ -40,7 +38,6 @@ const { savedRoutes } = await import("./index.ts");
 
 const storia = readFileSync(new URL("./details/fixtures/storia.html", import.meta.url), "utf8");
 
-// The keys the web's Saved page has always been sent.
 const SAVED_KEYS = [
   "id",
   "url",

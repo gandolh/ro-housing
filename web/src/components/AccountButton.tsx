@@ -13,13 +13,6 @@ import { ThemeSwitch } from "./ThemeSwitch.tsx";
 import { Button } from "./ui/Button.tsx";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/Dialog.tsx";
 
-/**
- * The signed-in user's name in the header, opening the account dialog: who is
- * signed in and how, "Link Ward" when the API has Ward and this account has
- * none, and sign-out. The dialog is the `/ro-housing/account` address, where
- * Ward sends the browser back after linking (`?ward=linked`), so it opens by
- * itself then. A dialog, not a page, so the tabs behind it keep an open draft.
- */
 export function AccountButton() {
   const session = useSession();
   const open = usePage() === "account";

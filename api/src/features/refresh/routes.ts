@@ -7,12 +7,8 @@ import { upsertListingWithSnapshot } from "../listings/index.ts";
 import { listSources, markSourceRun } from "../sources/index.ts";
 import { refreshResultSchema } from "./schema.ts";
 
-// One Refresh at a time: a second one would hit the same sites in parallel,
-// which the sequential design exists to avoid (docs/decisions.md).
 let running = false;
 
-/** A run that found no listings worked, but says so: a site that changed its
- *  markup usually makes its adapter return an empty list, not throw. */
 export const EMPTY_RUN_WARNING = "no listings found";
 
 export const refreshRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -27,7 +23,6 @@ export const refreshRoutes: FastifyPluginAsyncZod = async (app) => {
       try {
         return await refreshAll(app.log, app.shutdownSignal);
       } catch (err) {
-        // The shutdown cut the run: the sources before it are saved, the rest wait for the next press.
         if (!app.shutdownSignal.aborted) throw err;
         return reply.code(503).send({ error: RESTARTING });
       } finally {
@@ -37,8 +32,6 @@ export const refreshRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 };
 
-/** Runs every enabled source with a search URL, one after another. When `signal` aborts it stops, between
- *  sources or inside one, and throws: a source the shutdown cut is not recorded as a failed run. */
 async function refreshAll(log: FastifyBaseLogger, signal: AbortSignal) {
   const sources = listSources();
   const results: {

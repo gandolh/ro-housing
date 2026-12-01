@@ -8,8 +8,6 @@ import { addMissingColumns } from "./migrate.ts";
 const here = dirname(fileURLToPath(import.meta.url));
 const SCHEMA = readFileSync(join(here, "schema.sql"), "utf8");
 
-// schema.sql without the column: the shape of a database made before
-// 2026-10-27, with a row in each table.
 const OLD_SCHEMA = SCHEMA.split("\n")
   .filter((line) => !line.includes("price_plus_vat"))
   .join("\n");
@@ -45,7 +43,6 @@ describe("addMissingColumns", () => {
   it("adds price_plus_vat to an old database and keeps its rows", () => {
     const db = new Database(":memory:");
     db.exec(OLD_TABLES);
-    // What boot does: the schema (a no-op on existing tables), then this.
     db.exec(SCHEMA);
     addMissingColumns(db);
 

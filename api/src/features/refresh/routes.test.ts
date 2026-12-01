@@ -2,9 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testApp } from "../../testing/test-app.ts";
 
-// The route runs on stand-ins: one source whose scraper waits until the test
-// lets it finish, and queries that touch no database. The real connection
-// module throws if anything loads it.
 const gate = vi.hoisted(() => ({
   release: (_rows: unknown[] = []) => {},
   fail: (_err: Error) => {},
@@ -111,7 +108,6 @@ describe("POST /api/refresh", () => {
     gate.failNext = true;
     const broken = await app.inject({ method: "POST", url: "/api/refresh" });
     expect(broken.statusCode).toBe(500);
-    // The thrown message goes to the log, never to the client.
     expect(broken.json()).toEqual({ error: "Something went wrong on the server." });
     expect(broken.body).not.toContain("database is locked");
 

@@ -49,9 +49,6 @@ interface Call {
   body: unknown;
 }
 
-/** Routes fetch calls to canned responses and records what was sent. */
-/** The path of an API call without its prefix; throws when the prefix is
- *  missing, so a call that skips base.ts's API_BASE fails the test. */
 function apiPath(input: string): string {
   const path = input.split("?")[0]!;
   if (!path.startsWith("/ro-housing-api/")) throw new Error(`no /ro-housing-api prefix: ${input}`);
@@ -190,7 +187,6 @@ describe("<SavedPage> add by link", () => {
       "POST /api/saved/scrape": () => [200, DRAFT],
     });
     const taken = vi.fn();
-    // StrictMode, as in main.tsx: the hand-over must still fetch only once.
     render(
       <StrictMode>
         <SavedPage incomingLink={LINK} onIncomingTaken={taken} />
@@ -275,7 +271,6 @@ describe("<SavedPage> fetching again with a draft open", () => {
     await user.clear(screen.getByRole("textbox", { name: /Price €/ }));
     await user.type(screen.getByRole("textbox", { name: /Price €/ }), "70000");
 
-    // A second click on the button: nothing is fetched yet.
     await user.click(screen.getByRole("button", { name: "Fetch details" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Fetching again replaces the open draft. Your edits to it are lost: price, notes.",
@@ -285,7 +280,6 @@ describe("<SavedPage> fetching again with a draft open", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(notes).toHaveValue("ask about the parking");
 
-    // Enter in the link box asks too; this time the user agrees.
     await user.type(linkBox, "{Enter}");
     await user.click(await screen.findByRole("button", { name: "Replace draft" }));
     await waitFor(() => expect(scrapes()).toBe(2));
@@ -337,7 +331,6 @@ describe("<SavedPage> when the API is down", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
-        // fetch rejects like this when nothing answers on the port.
         if (!up) throw new TypeError("Failed to fetch");
         return new Response(JSON.stringify([]), { status: 200 });
       }),
@@ -362,7 +355,6 @@ describe("<SavedPage> Fill the gaps", () => {
   const FILLABLE: ScrapeResult = { ...DRAFT, fillable: true };
   const job = (over: object) => ({ id: "w1", ticket: 14, nowServing: 11, position: 3, status: "queued", ...over });
 
-  /** Answers to the form's polls, one per poll, each when the test releases it. */
   function polls() {
     const waiting: ((answer: [number, unknown]) => void)[] = [];
     return {
@@ -415,7 +407,6 @@ describe("<SavedPage> Fill the gaps", () => {
     await poll.answer(job({ status: "running", nowServing: 14, position: 0 }));
     expect(await screen.findByText("Reading the page…")).toBeInTheDocument();
 
-    // The user types the photo link while the model reads: it stays theirs.
     await user.type(screen.getByRole("textbox", { name: /Photo link/ }), "https://img.example/1.jpg");
     await poll.answer(
       job({
@@ -473,7 +464,6 @@ describe("<SavedPage> Fill the gaps", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await screen.findByText("Fill the gaps was cancelled here.")).toBeInTheDocument();
     expect(calls.some((c) => c.method === "DELETE" && c.url === "/api/saved/fill/w1")).toBe(true);
-    // The poll still out comes back cancelled and changes nothing.
     await poll.answer(job({ status: "cancelled", error: "cancelled by the caller" }));
     expect(screen.getByText("Partitioning").textContent).toContain("not on page");
   });

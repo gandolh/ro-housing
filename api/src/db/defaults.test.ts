@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-// The database module opens its connection when it loads: point it at memory first.
 process.env.RO_HOUSING_DB = ":memory:";
 const { db, seedSources } = await import("./index.ts");
 

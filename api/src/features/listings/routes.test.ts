@@ -2,12 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../../testing/test-app.ts";
 
-// The routes run on the real store, on a throwaway database set before the module loads.
 process.env.RO_HOUSING_DB = ":memory:";
 const { db } = await import("../../db/index.ts");
 const { listingsRoutes, upsertListingWithSnapshot } = await import("./index.ts");
 
-// The keys the web's Listings table has always been sent.
 const LISTING_KEYS = [
   "id",
   "sourceId",

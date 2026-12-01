@@ -7,8 +7,6 @@ export interface SourceRow {
   enabled: number;
   last_run_at: number | null;
   last_run_ok: number | null;
-  /** Listings the last successful run returned; null after a failed run, and
-   *  on rows from before the column. */
   last_run_count: number | null;
 }
 
@@ -36,8 +34,6 @@ export function updateSource(id: string, patch: { searchUrl?: string | null; ena
   db.prepare(`UPDATE sources SET ${fields.join(", ")} WHERE id = ?`).run(...values);
 }
 
-/** Records a run: when, whether it worked and, for one that worked, how many
- *  listings it returned. */
 export function markSourceRun(id: string, ok: boolean, count: number | null = null): void {
   db.prepare(`UPDATE sources SET last_run_at = ?, last_run_ok = ?, last_run_count = ? WHERE id = ?`).run(
     Date.now(),

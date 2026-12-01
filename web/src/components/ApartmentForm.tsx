@@ -20,11 +20,7 @@ interface Props {
   values: FormValues;
   onChange: (field: FormField, value: string) => void;
   errors: FormErrors;
-  /** Draft mode: the values the page gave, and which fields it filled. Each
-   *  field is then marked "from page", "edited" or "not on page". `ai` holds
-   *  what "Fill the gaps" put in empty fields: marked "from AI" until edited. */
   page?: { values: FormValues; found: FormField[]; ai?: Partial<FormValues> };
-  /** The link is editable only when editing a saved apartment. */
   showUrl?: boolean;
   disabled?: boolean;
 }
@@ -79,12 +75,9 @@ export function ApartmentForm({ values, onChange, errors, page, showUrl, disable
     </Field>
   );
 
-  // €/m² from what is typed right now, ignoring fields that don't parse yet.
   const preview = parseForm({ ...values, url: values.url || "https://x" });
   const perSqm = preview.ok ? fmtPricePerSqm(preview.input.priceEur, preview.input.sqm) : "—";
   const plusVat = values.pricePlusVat === "yes";
-  // The before-VAT box is part of the price: "from page" when the page marked
-  // it, "edited" when the user changed what the page said.
   const vatNote = !page
     ? null
     : values.pricePlusVat !== page.values.pricePlusVat

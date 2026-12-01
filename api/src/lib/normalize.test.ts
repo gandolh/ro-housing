@@ -35,8 +35,6 @@ describe("parsePriceEur", () => {
 });
 
 describe("extractPriceEur", () => {
-  // The adapters' old regex took the numbers in front of the price too; these
-  // gave 289000, 12299000 and 75 before (run on 2026-10-21).
   it("reads the price, not the floor or street number in front of it", () => {
     expect(extractPriceEur("Etaj 2 89.000 €")).toBe(89000);
     expect(extractPriceEur("Strada Aradului 12 299 000 €")).toBe(299000);
@@ -85,7 +83,6 @@ describe("extractPriceEur", () => {
 });
 
 describe("the before-VAT mark", () => {
-  // parsePriceEur('92.033 € + TVA') gave 92033 with nothing to say it was net.
   it('reads "92.033 € + TVA" as 92033, marked', () => {
     expect(extractPrice("92.033 € + TVA")).toEqual({ eur: 92033, plusVat: true });
     expect(cardPrice("92.033 € + TVA")).toEqual({ priceEur: 92033, pricePlusVat: true });
@@ -135,8 +132,6 @@ describe("parseRooms", () => {
   });
 
   it('ignores stray percentages without "camere"', () => {
-    // Verified parser-side: percentages like "3%" don't match the regex because the
-    // pattern requires `camere/camera/cam/room` after the digits.
     expect(parseRooms("Discount aplicat 3% pe TVA")).toBeUndefined();
   });
 
@@ -174,8 +169,6 @@ describe("cleanText", () => {
   });
 });
 
-// imobiliare's cards, read with the same extractPriceEur since 2026-10-27
-// (it used pickLargestPriceEur, which took the crossed-out old price).
 describe("imobiliare card price", () => {
   it("picks the actual listing price over a discount fragment", () => {
     const text =
@@ -189,7 +182,6 @@ describe("imobiliare card price", () => {
   });
 
   it("takes the price, not the crossed-out old one", () => {
-    // The sample in stripTrailingPrice's comment; the largest-amount rule gave 131890.
     expect(extractPriceEur("Apartament 2 camere zona X 109.000 € 131.890 € Preț vechi 131.890 €")).toBe(109000);
     expect(extractPriceEur("131.890 € 109.000 € Preț vechi 131.890 €")).toBe(109000);
   });

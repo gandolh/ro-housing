@@ -4,35 +4,23 @@ import { Button } from "./ui/Button.tsx";
 
 interface Props {
   url: string;
-  /** The draft's fields that are empty right now: the only ones asked for. */
   missing: FillField[];
-  /** A bot-check page: there is no listing on it to read. */
   blocked: boolean;
   disabled?: boolean;
-  /** Puts the model's values in the fields still empty; returns how many it filled. */
   onFilled: (values: Partial<ApartmentFields>) => number;
 }
 
 type Phase = { kind: "idle" } | { kind: "starting" } | { kind: "waiting"; job: FillJob };
 
-/** What the draft shows while the job is not finished. */
 export function fillLine(job: FillJob): string {
   return job.status === "running"
     ? "Reading the page…"
     : `You're number ${job.ticket ?? "?"}, now serving ${job.nowServing ?? "?"}`;
 }
 
-/**
- * The draft's "Fill the gaps" button: one Wicket job that reads the page
- * Fetch details kept and fills only the fields still empty. While the job
- * waits it shows Wicket's ticket line and a Cancel; it polls until the job
- * ends (the server long-polls Wicket, so each poll waits up to 25 seconds).
- * Leaving the draft (Save, Discard, a new link) cancels a job still going.
- */
 export function FillGaps({ url, missing, blocked, disabled, onFilled }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
-  // The running job; `stopped` once Cancel or unmount ends it here.
   const run = useRef<{ id: string; stopped: boolean } | null>(null);
 
   useEffect(

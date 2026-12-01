@@ -88,11 +88,6 @@ describe("vettingLookup", () => {
   });
 });
 
-/**
- * The real requests, against a server on loopback. The session refuses
- * loopback, so a test that must reach the server answers a public address and
- * maps it to 127.0.0.1 through `connectTo`, which runs only after the check.
- */
 describe("createSession", () => {
   let server: Server;
   let port: number;
@@ -139,7 +134,7 @@ describe("createSession", () => {
     await expect(createSession({ resolve }).get(`http://rebind.example:${port}/secret`)).rejects.toBeInstanceOf(
       LocalAddressError,
     );
-    expect(calls).toBe(2); // the check, then the connection: both went through it
+    expect(calls).toBe(2);
     expect(hits).toEqual([]);
   });
 
@@ -206,7 +201,6 @@ describe("createSession", () => {
     expect(hits.map((hit) => hit.url)).toEqual(["/start", "/listing"]);
     expect(hits[0]?.headers.cookie).toBeUndefined();
     expect(hits[1]?.headers.cookie).toBe("consent=yes; sid=abc");
-    // And the session keeps them for its next call.
     await session.get(`http://agency.example:${port}/listing`);
     expect(hits[2]?.headers.cookie).toBe("consent=yes; sid=abc");
   });
@@ -232,7 +226,7 @@ describe("createSession", () => {
   });
 
   it("stops a request the server never answers when the caller's signal aborts, with the caller's reason", async () => {
-    handle = () => {}; // never answers
+    handle = () => {};
     const controller = new AbortController();
     const pending = createSession(publicDeps).get(`http://slow.example:${port}/`, controller.signal);
     await vi.waitFor(() => expect(hits).toHaveLength(1));
@@ -268,7 +262,7 @@ describe("createSession", () => {
   it("refuses a compressed body that would grow past the cap", async () => {
     handle = (_req, res) => {
       res.writeHead(200, { "content-encoding": "gzip" });
-      res.end(gzipSync(Buffer.alloc(30 * 1024 * 1024, "a"))); // about 30 KB on the wire
+      res.end(gzipSync(Buffer.alloc(30 * 1024 * 1024, "a")));
     };
     await expect(createSession(publicDeps).get(`http://x.example:${port}/bomb`)).rejects.toThrow(
       "the page is larger than 20 MB",

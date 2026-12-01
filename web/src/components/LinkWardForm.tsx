@@ -4,10 +4,6 @@ import { accountMessage } from "../messages.ts";
 import { Button } from "./ui/Button.tsx";
 import { Input } from "./ui/Input.tsx";
 
-/**
- * "Link Ward": the account's password, typed again, and the button that sends the browser to Ward
- * with it. A refusal (a wrong password, too many tries) stays beside the field, which keeps focus.
- */
 export function LinkWardForm({ link }: { link: ReturnType<typeof useWardLink> }) {
   const [password, setPassword] = useState("");
   const [missing, setMissing] = useState(false);

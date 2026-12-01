@@ -3,8 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Inline 16x16 favicon: a black █ glyph on paper background. Matches the terminal feel.
-         Inlined so we don't ship a binary asset for a personal-use app. -->
     <link
       rel="icon"
       type="image/svg+xml"
@@ -12,7 +10,6 @@
     />
     <title>ro-housing</title>
     <script>
-      // The saved theme before the first paint; light on a first visit. The bare "theme" is read once, never written.
       try {
         var theme = localStorage.getItem("ro-housing.theme");
         if (theme !== "light" && theme !== "dark" && theme !== "system") {

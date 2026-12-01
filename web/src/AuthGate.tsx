@@ -5,17 +5,6 @@ import { Panel } from "./components/ui/Panel.tsx";
 import { LoginPage } from "./LoginPage.tsx";
 import { navigate, usePage } from "./route.ts";
 
-/**
- * The session gate around the app, on the vendored hooks (`useSession`: one
- * shared state, asked of `GET /ro-housing-api/auth/session`):
- *
- * - loading: a quiet "Loading…";
- * - signed out: the address becomes `/ro-housing/login` and the login page
- *   shows, with the reason when a session just ended;
- * - signed in: the app. On `/login` (just signed in, or a bookmark) it goes on
- *   to the app;
- * - the question failing (the API is down): a line saying so, and Try again.
- */
 export function AuthGate({ children }: { children: ReactNode }) {
   const session = useSession();
   switch (session.status) {
@@ -59,6 +48,5 @@ function SignedIn({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (atLogin) navigate("app", { replace: true });
   }, [atLogin]);
-  // Nothing for the instant `/login` is replaced, so the app never mounts on it.
   return atLogin ? null : children;
 }

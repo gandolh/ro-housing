@@ -14,10 +14,6 @@ export interface RadioGroupProps<Value extends string> {
   onValueChange: (value: Value) => void;
 }
 
-/**
- * One choice from a few, stacked with a mark each. Tab enters the group, and arrow keys move and choose
- * (base-ui rule 16): for a setting kept on the device, where nothing goes to the server.
- */
 export function RadioGroup<Value extends string>({ label, options, value, onValueChange }: RadioGroupProps<Value>) {
   const labelId = useId();
   return (

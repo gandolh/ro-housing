@@ -27,8 +27,6 @@ describe("<Tabs>", () => {
     expect(screen.getByText("Panel B")).toBeInTheDocument();
   });
 
-  // The active-tab styles in Tabs.tsx key on this attribute. They keyed on
-  // data-selected, which Base UI 1.x never sets, so no tab ever looked active.
   it("marks the selected tab with data-active, and only that one", async () => {
     const user = userEvent.setup();
     render(<Harness />);

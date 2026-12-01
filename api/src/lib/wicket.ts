@@ -1,10 +1,3 @@
-/**
- * Wicket, the estate's one queue for LLM calls. It holds the Ollama Cloud
- * key, runs one call at a time, first come first served, gives every call a
- * ticket and picks the model. ro-housing asks it only when the user presses
- * "Fill the gaps" (routes/fill.ts); nothing automatic ever does.
- */
-
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -12,20 +5,16 @@ export interface ChatMessage {
 
 export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 
-/** A job as Wicket reports it. `position` 1 runs next, 0 once it runs. */
 export interface WicketJob {
   id: string;
   ticket: number;
   nowServing: number;
   position: number;
   status: JobStatus;
-  /** On `done` only: the answer (for `format`, JSON as a string) and the model. */
   result?: { text: string; model: string };
-  /** Why it failed, or who cancelled it. Never the prompt. */
   error?: string;
 }
 
-/** Wicket refused the call or could not be reached. `code` is Wicket's own, when it gave one. */
 export class WicketError extends Error {
   readonly code?: string;
 
@@ -37,18 +26,13 @@ export class WicketError extends Error {
 }
 
 export interface WicketClient {
-  /** Joins the queue. The body is exactly `{ messages, format }`: Wicket answers 400 to any other field. */
   submit(messages: ChatMessage[], format: unknown): Promise<WicketJob>;
-  /** The job, after up to `waitSeconds` (at most 25) for a change; undefined once Wicket has forgotten it. */
   get(id: string, waitSeconds: number, signal?: AbortSignal): Promise<WicketJob | undefined>;
-  /** Cancels a job this app started; undefined once Wicket has forgotten it. */
   cancel(id: string): Promise<WicketJob | undefined>;
 }
 
-/** The longest long-poll Wicket honours. */
 export const MAX_WAIT_SECONDS = 25;
 
-/** On top of a long-poll, before a request counts as hung. */
 const SLACK_MS = 15_000;
 
 export function wicketClient({

@@ -58,8 +58,6 @@ describe("parseForm", () => {
     });
   });
 
-  // Removing every "." and "," made "72000.00" 7200000 and "85.500,00 EUR"
-  // 8550000; removing "eur" left the "o" of "euro" and refused it.
   it.each([
     ["72.000 €", 72000],
     ["72000.00", 72000],

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FEED_URL, imobiliareFeedAdapter, parseFeed } from "./imobiliare-feed.ts";
 
-// Made-up items in the feed's shape (link, pubDate, title); no real listing.
 const item = (slug: string, title: string) =>
   `<item><link>https://www.imobiliare.ro/oferta/${slug}</link><pubDate>Wed, 04 Nov 2026 09:00:00 +0000</pubDate><title>${title}</title></item>`;
 

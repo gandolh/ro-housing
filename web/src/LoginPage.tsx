@@ -6,13 +6,6 @@ import { Input } from "./components/ui/Input.tsx";
 import { Panel } from "./components/ui/Panel.tsx";
 import { loginMessage, sessionReasonMessage, wardSignInMessage } from "./messages.ts";
 
-/**
- * Username, password and Sign in, and "Sign in with Ward" under them when the
- * API has Ward. No sign-up: the owner's account comes from `npm run seed`, and
- * anyone else's through Ward once the owner grants them ro-housing there. A
- * Ward round trip that failed comes back as `?ward_error=`, which the hooks
- * turn into the message under the Ward button.
- */
 export function LoginPage() {
   const session = useSession();
   const { login, pending, error } = useLogin();

@@ -11,7 +11,6 @@ export function ReportIssueButton() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justSent, setJustSent] = useState(false);
-  // The server turns the routes off where reports would never reach the repo (the VPS); a 404 says so.
   const [unavailable, setUnavailable] = useState(false);
 
   const loadStatus = async () => {

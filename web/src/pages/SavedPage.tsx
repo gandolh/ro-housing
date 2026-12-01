@@ -30,7 +30,6 @@ const SORT_LABELS: Record<Sort, string> = {
   year: "Sort: year built, new first",
 };
 
-/** Ascending key per sort; nulls always last. */
 const SORT_KEY: Record<Sort, (s: SavedApartment) => number | null> = {
   saved: (s) => -s.savedAt,
   price: (s) => s.priceEur,
@@ -52,7 +51,6 @@ function sortSaved(list: SavedApartment[], sort: Sort): SavedApartment[] {
 
 const TOTAL_FIELDS = 10;
 
-/** The ten fields a page can give, in the form's order: what "Fill the gaps" may ask for. */
 const FILL_FIELDS: FillField[] = [
   "title",
   "priceEur",
@@ -98,8 +96,6 @@ const FIELD_NAMES: Record<FormField, string> = {
   notes: "notes",
 };
 
-/** The fields the user changed in an open draft, notes included: compared
- *  with what the page gave, or with an empty form when nothing was read. */
 function draftEdits(stage: Stage): FormField[] {
   if (stage.kind !== "draft") return [];
   const base = stage.page?.values ?? formFromFields(stage.result.url, null);
@@ -115,7 +111,6 @@ function fmtDate(ts: number): string {
 }
 
 interface Props {
-  /** A link handed over from the Listings tab's "save" action. */
   incomingLink: string | null;
   onIncomingTaken: () => void;
 }
@@ -128,7 +123,6 @@ export function SavedPage({ incomingLink, onIncomingTaken }: Props) {
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  // A fetch waiting for the user to agree to replace a draft with edits.
   const [pendingLink, setPendingLink] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<SavedApartment | null>(null);
@@ -144,8 +138,6 @@ export function SavedPage({ incomingLink, onIncomingTaken }: Props) {
     setLoadError(null);
   };
 
-  // The first load, and Retry: a failure shows in place of the table, so an
-  // API that is not running does not look like an empty shortlist.
   const load = async () => {
     setLoading(true);
     try {
@@ -190,8 +182,6 @@ export function SavedPage({ incomingLink, onIncomingTaken }: Props) {
     }
   };
 
-  // A fetch rebuilds the whole draft, so with edits in the open one (Enter in
-  // the link box, a second click, a "save" from Listings) it asks first.
   const requestFetch = (url: string) => {
     if (draftEdits(stage).length > 0) {
       setPendingLink(url);
@@ -200,8 +190,6 @@ export function SavedPage({ incomingLink, onIncomingTaken }: Props) {
     void fetchDetails(url);
   };
 
-  // StrictMode runs this effect twice in dev; the ref keeps it to one fetch
-  // per hand-over, and resets once the parent clears the link.
   const handledLink = useRef<string | null>(null);
   useEffect(() => {
     if (!incomingLink) {
@@ -220,12 +208,9 @@ export function SavedPage({ incomingLink, onIncomingTaken }: Props) {
     requestFetch(link);
   };
 
-  // "Fill the gaps" reads the draft as it is when the model answers.
   const stageRef = useRef(stage);
   stageRef.current = stage;
 
-  /** The model's values, into the fields still empty at this moment (the user
-   *  may have typed meanwhile), each marked "from AI". Saves nothing. */
   const fillFromAi = (values: Partial<ApartmentFields>): number => {
     const s = stageRef.current;
     if (s.kind !== "draft" || !s.page) return 0;
@@ -295,7 +280,6 @@ export function SavedPage({ incomingLink, onIncomingTaken }: Props) {
     try {
       await api.updateSaved(editing.id, parsed.input);
       setEditing(null);
-      // The "Already saved: <title>" line would show the pre-edit values.
       setStage((s) => (s.kind === "existing" ? { kind: "idle" } : s));
       await reload();
     } catch (err) {
@@ -317,8 +301,6 @@ export function SavedPage({ incomingLink, onIncomingTaken }: Props) {
   const sorted = useMemo(() => sortSaved(saved, sort), [saved, sort]);
   const hasDraft = stage.kind === "draft";
   const edits = draftEdits(stage);
-  // The button: Wicket on, and a draft read from a page (or a bot check, where
-  // it shows disabled) with an empty field.
   const fill =
     stage.kind === "draft" &&
     stage.result.fillable === true &&

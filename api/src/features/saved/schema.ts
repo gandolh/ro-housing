@@ -4,11 +4,6 @@ import type { DetailField } from "./details/extract.ts";
 import { PARTITIONINGS } from "./details/extract.ts";
 import { isDetailField } from "./details/fill.ts";
 
-// What `PUT /api/saved/:id` and `POST /api/saved` take, as the form confirms it. Only `url` is required:
-// a blocked page still gets saved, with whatever the user typed in. Every message is a sentence the form
-// shows as it is. Request schemas may transform: the provider only decodes a request.
-
-/** A text field: trimmed, at most `max` characters, and null when empty or left out. */
 function textField(key: string, max: number) {
   return z
     .string({ error: `${key} must be text` })
@@ -19,7 +14,6 @@ function textField(key: string, max: number) {
     .transform((text) => text ?? null);
 }
 
-/** A number field: null when empty (`""` too) or left out; else a number within the range, whole when `integer`. */
 function numberField(key: string, lo: number, hi: () => number, integer: boolean) {
   const range = () => `${key} must be between ${lo} and ${hi()}`;
   let number = z.number({ error: `${key} must be a number` });
@@ -63,7 +57,6 @@ export const savedInputSchema = z
       priceEur: numberField("priceEur", 0, fixed(50_000_000), true),
       rooms: numberField("rooms", 1, fixed(20), true),
       sqm: numberField("sqm", 1, fixed(2_000), false),
-      // The newest year is read when a request arrives, not when the module loads.
       yearBuilt: numberField("yearBuilt", 1800, () => new Date().getFullYear() + 5, true),
       location: textField("location", 120),
       notes: textField("notes", 5_000),
@@ -76,14 +69,10 @@ export const savedInputSchema = z
 
 export type SavedInput = z.infer<typeof savedInputSchema>;
 
-/** `:id` in the path, as a positive whole number. */
 export const savedParamsSchema = z.object({
   id: z.coerce.number({ error: "bad id" }).int("bad id").positive("bad id"),
 });
 
-// What the routes send: output schemas, no transforms.
-
-/** A saved apartment as the web's Saved page reads it. */
 export const savedSchema = z.object({
   id: z.number(),
   url: z.string(),
@@ -107,7 +96,6 @@ export const savedSchema = z.object({
 
 export const savedListSchema = z.array(savedSchema);
 
-/** `POST /api/saved/scrape`: the page's own words as a draft the user confirms, each field null when the page did not say. */
 const draftSchema = z.object({
   title: z.string().nullable(),
   priceEur: z.number().nullable(),
@@ -122,7 +110,6 @@ const draftSchema = z.object({
   pricePlusVat: z.boolean().nullable(),
 });
 
-/** What the draft form is told when the link is missing or is not one. */
 export const SCRAPE_LINK = "Paste a full link, starting with http:// or https://";
 
 export const scrapeInputSchema = z
@@ -140,9 +127,6 @@ export const scrapeResultSchema = z.object({
   problem: z.object({ kind: z.string(), message: z.string() }).nullable(),
 });
 
-// "Fill the gaps".
-
-/** Every complaint about the fill request is this one sentence. */
 export const FILL_REQUEST = "Send the draft's link and the empty fields to fill.";
 
 export const fillInputSchema = z.object(
@@ -155,12 +139,10 @@ export const fillInputSchema = z.object(
   { error: FILL_REQUEST },
 );
 
-/** `?wait=` is a number of seconds as text. Anything else reads as 0, so the route clamps it itself. */
 export const fillQuerySchema = z.object({ wait: z.string().optional() });
 
 export const fillParamsSchema = z.object({ id: z.string() });
 
-/** The part of a job the form sees: Wicket's own id for another app's job never reaches it. */
 export const fillViewSchema = z.object({
   id: z.string(),
   ticket: z.number(),
@@ -169,7 +151,6 @@ export const fillViewSchema = z.object({
   status: z.string(),
 });
 
-/** A job's state: its view (or just `id` and `status` when Wicket lost it), plus the reason it ended or the values it gave. */
 export const fillJobSchema = z.object({
   id: z.string(),
   ticket: z.number().optional(),

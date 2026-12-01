@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { savedInputSchema, savedParamsSchema } from "./schema.ts";
 
-/** The result in the shape these tests were written against: the value, or the first issue's sentence. */
 function parseSavedInput(raw: unknown): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
   const parsed = savedInputSchema.safeParse(raw);
   if (parsed.success) return { ok: true, value: parsed.data };

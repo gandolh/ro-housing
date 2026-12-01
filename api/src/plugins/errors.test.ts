@@ -11,7 +11,6 @@ describe("the error handler", () => {
     app = Fastify();
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
-    // Registered first, the way buildApp does, so a route registered after it answers through it.
     await app.register(errors);
     await app.register(async (feature) => {
       feature.get("/boom", async () => {

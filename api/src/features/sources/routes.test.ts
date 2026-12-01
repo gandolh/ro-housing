@@ -2,12 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "../../testing/test-app.ts";
 
-// The routes run on the real store, on a throwaway database set before the module loads.
 process.env.RO_HOUSING_DB = ":memory:";
 const { db } = await import("../../db/index.ts");
 const { sourcesRoutes } = await import("./index.ts");
 
-// The keys the web's Sources panel has always been sent (docs/testing.md, "Reply keys").
 const SOURCE_KEYS = ["id", "displayName", "searchUrl", "enabled", "lastRunAt", "lastRunOk", "lastRunCount"];
 
 describe("the sources routes", () => {

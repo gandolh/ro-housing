@@ -1,14 +1,3 @@
-// Fills a throwaway ro-housing clone with made-up listings and saved
-// apartments for the README screenshots. See shots.md.
-//
-//   DEMO_USER=<name> DEMO_PASS=<password> node docs/images/demo-seed.mjs <clone-root> [api-base]
-//
-// Make the account in the clone first (`cd api && npm run seed`), then start
-// its API (`npm run dev`): it creates the tables, and the saved apartments go
-// in through POST /api/saved, signed in as DEMO_USER. Listings have no insert
-// route, so they are written straight into the clone's data/ro-housing.db.
-// Every title, price and note below is invented.
-
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
@@ -21,8 +10,6 @@ if (!root || !user || !pass) {
   process.exit(1);
 }
 
-// Sign in before anything is written, so a wrong password changes nothing.
-// A request with no Origin header passes the API's same-origin check.
 const login = await fetch(`${api}/auth/login`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -52,10 +39,6 @@ const SEARCH_URLS = {
   district: "https://districtestate.ro/proprietati/",
 };
 
-// [source, title, rooms, m², location, days since first seen, prices oldest → newest, options]
-// options.plusVat: the price is before VAT ("+ TVA"). options.goneDays: the
-// last Refresh did not find it, and it was last seen that many days ago, so
-// the table dims it.
 const LISTINGS = [
   ["storia", "Apartament 2 camere, Soarelui, centrală proprie", 2, 52, "Soarelui", 21, [92000, 92000, 89000]],
   [
@@ -78,12 +61,8 @@ const LISTINGS = [
   ["storia", "Apartament 3 camere, Take Ionescu, două băi", 3, 80, "Take Ionescu", 19, [165000, 162000, 159000]],
 ];
 
-// Every source ran a minute ago. Its listings carry the run's time, so the
-// table dims only the ones marked goneDays (ListingsTable.tsx, staleCutoffs).
 const runAt = now - 60_000;
 
-// imobiliare.ro shows as failed: on 2026-10-16 it answered every request
-// with a bot check (docs/adapters.md), so a real refresh fails there too.
 const enable = db.prepare(
   `UPDATE sources SET enabled = 1, search_url = ?, last_run_at = ?, last_run_ok = ?, last_run_count = ? WHERE id = ?`,
 );
@@ -99,8 +78,6 @@ const insertListing = db.prepare(`
   ON CONFLICT(source_id, source_uid) DO NOTHING
   RETURNING id
 `);
-// A second run moves the sources' last run, so it moves last_seen with it;
-// otherwise every listing from the first run would show as gone.
 const touchListing = db.prepare(`UPDATE listings SET last_seen = ? WHERE source_id = ? AND source_uid = ?`);
 const insertPrice = db.prepare(
   `INSERT OR IGNORE INTO price_history (listing_id, observed_at, price_eur) VALUES (?, ?, ?)`,
@@ -133,7 +110,6 @@ LISTINGS.forEach(([source, title, rooms, sqm, location, age, prices, opts], i) =
   });
 });
 
-// Saved apartments, in the order they were "saved" (the newest last).
 const SAVED = [
   {
     url: "https://www.storia.ro/ro/oferta/exemplu-2-camere-soarelui",

@@ -11,7 +11,6 @@ const OWNER = {
   session: { origin: "local", expiresAt: Date.now() + 3_600_000 },
 };
 
-/** The auth routes on a stub: signed out until a login with the right password. */
 function authServer({ ward = false } = {}) {
   let signedIn = false;
   const calls: string[] = [];

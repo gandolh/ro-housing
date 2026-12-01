@@ -22,8 +22,6 @@ function isDirty(server: Source, draft: Draft): boolean {
 }
 
 interface Props {
-  /** Whether the Sources tab is the open one. The page stays mounted behind
-   *  the tabs, so it re-reads the last runs each time it opens. */
   active?: boolean;
 }
 
@@ -41,8 +39,6 @@ export function SourcesPage({ active = true }: Props) {
     setDrafts(Object.fromEntries(ss.map((s) => [s.id, toDraft(s)])));
   };
 
-  // Like reload, but a row with unsaved edits keeps them. A failure shows in
-  // place of the list, with Retry.
   const reloadKeepingEdits = async () => {
     const before = sources;
     setLoading(true);
@@ -94,8 +90,6 @@ export function SourcesPage({ active = true }: Props) {
     setSaving(true);
     setSaveError(null);
     try {
-      // Rows saved before a failure still count as edited here; saving them
-      // again on Retry writes the same values.
       for (const id of dirtyIds) {
         const d = drafts[id];
         if (!d) continue;

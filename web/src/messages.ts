@@ -1,7 +1,5 @@
 import type { AuthError } from "../vendor/ward/ward-auth-react.js";
 
-/** The app's words for the codes the auth hooks hand back. */
-
 const UNREACHABLE = "ro-housing can't be reached. Check your connection and try again.";
 
 function waitText(seconds: number): string {
@@ -46,7 +44,6 @@ export function wardSignInMessage(error: AuthError): string {
   }
 }
 
-/** Why the last session ended, on the login page. Nothing for a plain sign-out. */
 export function sessionReasonMessage(reason: string | undefined): string | null {
   switch (reason) {
     case "ward_unavailable":

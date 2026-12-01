@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// The real app on a throwaway database: set before the database module loads.
 const issues = mkdtempSync(join(tmpdir(), "ro-housing-app-test-"));
 process.env.RO_HOUSING_DB = ":memory:";
 process.env.RO_HOUSING_ISSUES_DIR = issues;
@@ -57,7 +56,6 @@ describe("the API behind sign-in", () => {
       headers: { origin: PUBLIC },
       payload: { username: "someone", password: "another long passphrase" },
     });
-    // Not a route: the guard answers before the 404 would.
     expect([401, 404]).toContain(register.statusCode);
     const asSomeone = await app.inject({
       method: "POST",

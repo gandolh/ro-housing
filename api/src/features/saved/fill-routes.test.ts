@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WicketClient, WicketJob } from "../../lib/wicket.ts";
 import { testApp } from "../../testing/test-app.ts";
 
-// the saved routes open the database: a throwaway one, set before it loads.
 process.env.RO_HOUSING_DB = ":memory:";
 const { fillRoutes } = await import("./fill-routes.ts");
 const { pageTexts } = await import("./details/pageText.ts");
@@ -19,7 +18,6 @@ const queued = (over: Partial<WicketJob> = {}): WicketJob => ({
   ...over,
 });
 
-/** A Wicket whose answers the test sets, recording each call. */
 function stubWicket() {
   const calls: { op: string; args: unknown[] }[] = [];
   const state = {
@@ -111,7 +109,6 @@ describe("Fill the gaps routes", () => {
       values: { floorsTotal: 4, partitioning: "decomandat" },
       model: "gpt-oss:120b",
     });
-    // Finished: the id is forgotten.
     expect((await app.inject({ url: "/api/saved/fill/w1" })).statusCode).toBe(404);
   });
 
@@ -242,7 +239,6 @@ describe("Fill the gaps routes", () => {
 
   it("aborts a held poll when the app closes, and the close does not wait for Wicket", async () => {
     await start();
-    // A Wicket that never answers, until the signal it was given aborts.
     wicket.state.get = (signal) =>
       new Promise((_resolve, reject) => {
         signal?.addEventListener("abort", () => reject(new WicketError("Could not reach Wicket.")));

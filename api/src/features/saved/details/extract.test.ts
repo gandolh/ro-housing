@@ -81,8 +81,6 @@ describe("extractDetails on real page shapes", () => {
       floorsTotal: 3,
       yearBuilt: 2025,
       location: "Freidorf",
-      // The prose says "decomandat", the structured block "semidecomandat".
-      // Labels rank above prose; the user sees the value and can fix it.
       partitioning: "semidecomandat",
     });
   });
@@ -126,7 +124,6 @@ describe("extractDetails on real page shapes", () => {
       rooms: 3,
       sqm: 76,
       floor: 2,
-      // "imobil cu 4 niveluri" has no rule: what "niveluri" counts is the user's call.
       floorsTotal: null,
       yearBuilt: 2008,
       location: "Lidia",
@@ -183,7 +180,6 @@ describe("extractDetails on real page shapes", () => {
     expect(read("", "€ 98 500")).toMatchObject({ priceEur: 98500 });
     expect(read("", "92.033 € + TVA")).toMatchObject({ priceEur: 92033, pricePlusVat: true });
     expect(read("<p>Timisoara</p><p>Lipovei</p>", "120000 euro").priceEur).toBe(120000);
-    // Not a bare price: a sentence, a €/m² figure, no currency, out of range.
     expect(read("", "Avans minim 45.000 Eur").priceEur).toBeNull();
     expect(read("", "1.800 €/mp").priceEur).toBeNull();
     expect(read("", "145.000").priceEur).toBeNull();

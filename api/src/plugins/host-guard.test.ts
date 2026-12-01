@@ -64,8 +64,6 @@ describe("hostAllowed", () => {
   });
 });
 
-// A bare Fastify instance with the hook and stand-in routes, driven with
-// inject(): nothing listens on a port and the real database is not opened.
 async function appWith(allowed: ReadonlySet<string>): Promise<FastifyInstance> {
   const app = Fastify();
   refuseOtherHosts(app, allowed);
@@ -87,7 +85,6 @@ describe("refuseOtherHosts", () => {
 
   it("answers 403 to a rebound name, for reads and for posts", async () => {
     app = await appWith(allowedHostnames(undefined));
-    // Same-origin after the rebind, so no Origin header: only Host gives it away.
     const read = await app.inject({
       method: "GET",
       url: "/api/saved",
@@ -107,8 +104,6 @@ describe("refuseOtherHosts", () => {
 
   it("answers 403 to an empty Host", async () => {
     app = await appWith(allowedHostnames(undefined));
-    // inject() fills in a missing Host, so a blank one stands in for it here;
-    // the test below sends a request with none at all.
     const res = await app.inject({ method: "GET", url: "/api/saved", headers: { host: " " } });
     expect(res.statusCode).toBe(403);
   });
@@ -147,8 +142,6 @@ describe("refuseOtherHosts", () => {
     expect(evil.statusCode).toBe(403);
   });
 
-  // Node answers an HTTP/1.1 request without Host with 400 before Fastify sees
-  // it, but HTTP/1.0 allows one. A raw socket on a throwaway port sends it.
   it("answers 403 to an HTTP/1.0 request with no Host at all", async () => {
     app = await appWith(allowedHostnames(undefined));
     await app.listen({ port: 0, host: "127.0.0.1" });

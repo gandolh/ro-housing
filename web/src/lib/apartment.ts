@@ -2,7 +2,6 @@ import type { ApartmentFields, Partitioning, SavedApartment, SavedInput } from "
 import { PARTITIONINGS } from "../api.ts";
 import { floorLabel } from "./format.ts";
 
-/** The form edits strings; parseForm turns them back into a SavedInput. */
 export interface FormValues {
   url: string;
   title: string;
@@ -15,7 +14,6 @@ export interface FormValues {
   location: string;
   partitioning: string;
   imageUrl: string;
-  /** 'yes' when the price is before VAT, else ''. */
   pricePlusVat: string;
   notes: string;
 }
@@ -58,9 +56,6 @@ function whole(v: string): number | null {
 
 const MAX_PRICE_EUR = 10_000_000;
 
-/** "72.000 €", "72 000", "72000 euro", "72000.00", "85.500,00 EUR" → whole
- *  euros. The currency goes first, then a decimal part (one or two digits
- *  after the last "." or ","), then the thousands separators. */
 function price(v: string): number | null {
   const t = v
     .replace(/€|euro?/gi, "")
@@ -74,7 +69,6 @@ function price(v: string): number | null {
   return n;
 }
 
-/** "42,5" or "42.5" → 42.5. */
 function area(v: string): number | null {
   const t = v
     .trim()
@@ -86,7 +80,6 @@ function area(v: string): number | null {
   return n;
 }
 
-/** "P"/"parter" → 0, "D"/"demisol"/"S"/"subsol" → -1, digits → number. */
 export function parseFloorInput(v: string): number | null {
   const t = v.trim().toLowerCase();
   if (!t) return null;

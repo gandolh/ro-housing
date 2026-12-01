@@ -6,11 +6,8 @@ import { ListingsPage } from "./pages/ListingsPage.tsx";
 import { SavedPage } from "./pages/SavedPage.tsx";
 import { SourcesPage } from "./pages/SourcesPage.tsx";
 
-/** `account`: the signed-in user's button in the header, from main.tsx; tests
- *  render the app without the sign-in gate and leave it out. */
 export function App({ account }: { account?: ReactNode } = {}) {
   const [tab, setTab] = useState<string>("listings");
-  // A listing's link handed from the Listings tab to the Saved tab's fetch.
   const [incomingLink, setIncomingLink] = useState<string | null>(null);
 
   const saveLink = (url: string) => {
@@ -44,8 +41,6 @@ export function App({ account }: { account?: ReactNode } = {}) {
               Sources
             </TabsTab>
           </TabsList>
-          {/* keepMounted: a hidden page keeps its open draft, sort, filter and
-              running Refresh instead of starting over when its tab comes back. */}
           <TabsPanel value="listings" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
             <ListingsPage onSaveLink={saveLink} />
           </TabsPanel>

@@ -1,9 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-/** How Listings and Saved draw their rows at this width: `full` is the table with a Location column (1200 and
- *  up), `mid` the table with Location under the title (960 to 1199), `cards` the card list below 960. One
- *  layout is rendered at a time, so a row's text exists once for assistive tech. Where the browser has no
- *  media queries (the unit tests) it is `full`. */
 export type Layout = "full" | "mid" | "cards";
 
 const QUERIES = ["(min-width: 1200px)", "(min-width: 960px)"] as const;

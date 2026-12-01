@@ -37,7 +37,6 @@ describe("<Dialog>", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Close" }));
-    // Base UI Dialog has a 150ms fade-out transition before unmount.
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

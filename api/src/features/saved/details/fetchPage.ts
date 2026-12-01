@@ -15,9 +15,6 @@ export class PageProblem extends Error {
   }
 }
 
-/** A bot check (Cloudflare, DataDome) instead of the listing. Real listing
- *  pages on every site tested carry og:title; challenge pages don't, and are
- *  either a known challenge or almost empty. */
 export function looksBlocked(html: string): boolean {
   const $ = cheerio.load(html);
   if ($('meta[property="og:title"]').attr("content")) return false;
@@ -30,7 +27,6 @@ export function looksBlocked(html: string): boolean {
   return $("body").text().replace(/\s+/g, " ").trim().length < 500;
 }
 
-/** "fetch failed" alone says nothing; Node puts the reason in `cause`. */
 function describe(err: unknown): string {
   if (!(err instanceof Error)) return String(err);
   const cause = (err as Error & { cause?: { code?: string } }).cause;
@@ -39,9 +35,6 @@ function describe(err: unknown): string {
 
 const RETRY_IN_BROWSER = /HTTP (401|403|429|503)\b/;
 
-/** Plain HTTP first (fast, and enough for storia and the agency sites), then a
- *  headless Chromium when the site refuses plain requests. Never tries to get
- *  past a CAPTCHA: a bot check in the browser too is reported as `blocked`. */
 export async function fetchListingPage(url: string): Promise<{ html: string; via: FetchVia }> {
   let plainError: string | undefined;
   try {

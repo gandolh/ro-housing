@@ -2,18 +2,12 @@ import { apiErrorMessage } from "../api.ts";
 import { Button } from "./ui/Button.tsx";
 
 interface Props {
-  /** What the failed call threw. */
   error: unknown;
-  /** Runs the call again. */
   onRetry: () => void;
-  /** True while the retry runs. */
   busy?: boolean;
-  /** What failed, put before the reason: "Couldn't load the listings". */
   action?: string;
 }
 
-/** Shown in place of a page's list, or under a form, when a call to the API
- *  fails: says why ("Can't reach the API: is it running?") and offers Retry. */
 export function ApiErrorNotice({ error, onRetry, busy = false, action }: Props) {
   const reason = apiErrorMessage(error);
   return (

@@ -67,8 +67,6 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
     void reload();
   }, [sort, order, sourceFilter]);
 
-  // Staleness comes from each source's last run as the API reports it, so a
-  // Refresh that fails changes nothing on the rows; it only says so.
   const refresh = async () => {
     setRefreshing(true);
     setRefreshError(null);

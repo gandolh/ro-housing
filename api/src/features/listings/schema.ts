@@ -2,14 +2,12 @@ import { z } from "zod";
 
 const LISTING_SORTS = ["price", "sqm", "firstSeen", "lastSeen"] as const;
 
-/** `GET /api/listings?sort=&order=&source=`: every key is optional, and the Listings page sends only the ones it set. */
 export const listingQuerySchema = z.object({
   sort: z.enum(LISTING_SORTS).optional(),
   order: z.enum(["asc", "desc"]).optional(),
   source: z.string().optional(),
 });
 
-/** One listing with its price history, as the Listings table reads it. */
 const listingSchema = z.object({
   id: z.number(),
   sourceId: z.string(),

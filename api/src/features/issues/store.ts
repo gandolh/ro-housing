@@ -1,10 +1,8 @@
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** How many open issues the folder holds before the form refuses another. */
 export const MAX_ISSUES = 10;
 
-/** The first six words of the report as a file-name stem. */
 export function slugify(text: string): string {
   return (
     text
@@ -19,15 +17,11 @@ export function slugify(text: string): string {
   );
 }
 
-/** The Report button's files: one Markdown file per open issue in one folder (docs/issues.md). */
 export interface IssueStore {
-  /** The open issues: the `.md` files in the folder. */
   count(): number;
-  /** Writes a new issue and returns its id, the file's name without `.md`. */
   add(body: string, now: Date): string;
 }
 
-/** The store on `dir`, which is created when it is missing. */
 export function createIssueStore(dir: string): IssueStore {
   mkdirSync(dir, { recursive: true });
   return {

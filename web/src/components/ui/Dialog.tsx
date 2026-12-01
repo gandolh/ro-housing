@@ -2,12 +2,6 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { forwardRef, useCallback, useRef, type ComponentProps, type ComponentPropsWithoutRef } from "react";
 import { cn } from "../../lib/cn.ts";
 
-/**
- * A modal dialog root. An Esc that a control inside already used (a select
- * closing its list) isn't the dialog's, so that close is skipped. A dialog that
- * holds a form sets `disablePointerDismissal`: an outside tap must not throw
- * away what was typed.
- */
 export function Dialog({ onOpenChange, ...props }: ComponentProps<typeof BaseDialog.Root>) {
   return (
     <BaseDialog.Root
@@ -22,7 +16,6 @@ export function Dialog({ onOpenChange, ...props }: ComponentProps<typeof BaseDia
 export const DialogTrigger = BaseDialog.Trigger;
 export const DialogClose = BaseDialog.Close;
 
-// No extra props yet.
 type DialogContentProps = ComponentPropsWithoutRef<typeof BaseDialog.Popup>;
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
@@ -36,7 +29,6 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
       },
       [ref],
     );
-    // Focus goes to the first [data-autofocus], else the first field, else the first button: never the first control by accident.
     const initialFocus = () =>
       popup.current?.querySelector<HTMLElement>("[data-autofocus]") ??
       popup.current?.querySelector<HTMLElement>(

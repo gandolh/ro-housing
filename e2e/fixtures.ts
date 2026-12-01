@@ -2,8 +2,6 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 const HOUR = 3_600_000;
 
-/** Every spec runs with the three routes that reach the outside stubbed: Refresh scrapes real sites, Fetch details
- *  reads a real page and Fill the gaps asks Wicket's model. A stray click gets a canned answer. */
 async function stubOutside(page: Page): Promise<void> {
   await page.route("**/api/refresh", (route) =>
     route.fulfill({
@@ -40,8 +38,6 @@ export const credentials = (): { username: string; password: string } => {
 };
 
 interface Fixtures {
-  /** A page signed in as the throwaway account, its clock frozen half a day before the demo seed's newest row
-   *  was last seen, so ages and the `new` mark match the board's twins. */
   app: Page;
   stubbed: undefined;
 }

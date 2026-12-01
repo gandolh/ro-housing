@@ -54,7 +54,6 @@ function TitleLink({ s, className }: { s: SavedApartment; className?: string }) 
   );
 }
 
-/** Edit and Delete, and Delete's own "Delete it / Keep" ask. `phone` makes them 48 px icon buttons. */
 function Actions({
   s,
   confirming,
