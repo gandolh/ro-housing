@@ -434,8 +434,12 @@ values. Shots are in `verify/2026-11-29-gray-not-beige/`. Ships with `node cli.t
 
 ## [2026-12-01] todo | Brief 36: Find the AI tells in ro-housing's UI text
 
-Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/36-find-the-ai-tells-in-the-ui-text.md](briefs/todo/36-find-the-ai-tells-in-the-ui-text.md).
+Filed from the owner's ask of 2026-12-01 to unslop the UIs, one research brief per project with an interface. It reads the UI text against the unslop skill's patterns, presents the findings in `wiki/ui-text.md`, and puts the proposed changes in a todo for the owner's go. No code changes. See [briefs/todo/36-find-the-ai-tells-in-the-ui-text.md](briefs/done/36-find-the-ai-tells-in-the-ui-text.md).
 
 ## [2026-12-01] todo | Brief 36 widened to the look
 
-The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/todo/36-find-the-ai-tells-in-the-ui-text.md](briefs/todo/36-find-the-ai-tells-in-the-ui-text.md).
+The owner asked for the look as well as the words. The brief now also runs impeccable's detector over the UI source and reads the main screens against its product slop test; a change to an approved look is an Owner call. Its output moves to `wiki/ai-tells.md` and `todos/unslop-the-ui.md`. See [briefs/todo/36-find-the-ai-tells-in-the-ui-text.md](briefs/done/36-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-01] done | Brief 36: Find the AI tells in the UI text and look
+
+Research only. Read the UI strings in `web/src/` and the API's error sites against the unslop skill, and ran the impeccable detector over 63 files (0 hits, also with `--no-config`). Words: 39 findings (12 Change, 6 Owner, 21 Keep), mostly one thing under two names, an em dash as an empty-cell mark, and three colons as connectors. Look: 16 findings (1 Change, 0 Owner, 15 Keep). The findings are in [wiki/ai-tells.md](wiki/ai-tells.md) and the Change rows in [todos/unslop-the-ui.md](todos/unslop-the-ui.md), which waits for the owner's go. See [briefs/done/36-find-the-ai-tells-in-the-ui-text.md](briefs/done/36-find-the-ai-tells-in-the-ui-text.md).

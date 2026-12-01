@@ -5,7 +5,7 @@ status: open
 ---
 
 The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it and on
-its seven owner calls. No brief is filed yet. Quoted strings are copied from the source as of 2026-12-01.
+its six owner calls. No brief is filed yet. Quoted strings are copied from the source as of 2026-12-01.
 
 ## The words
 
@@ -40,14 +40,17 @@ its seven owner calls. No brief is filed yet. Quoted strings are copied from the
 |---|---|---|---|
 | `web/src/pages/SourcesPage.tsx:200` | `modified` (tag on a changed row) | `unsaved` (the head already says "N unsaved") | 11 |
 
-### Server error that reaches the page
+### Server errors that reach the page
 
 | File and line | Today | Proposed | Pattern |
 |---|---|---|---|
 | `api/src/plugins/errors.ts:5` | `Something went wrong on the server.` | `The server hit an error. Try again, or check its log.` | 25, 27 |
+| `api/src/features/saved/routes.ts:166` | `{ error: "not found" }` (editing a saved apartment that is gone; `SavedPage.tsx:286` shows it as it is) | `That saved apartment no longer exists.` | 27 |
+| `api/src/features/saved/routes.ts:181` | `{ error: "not found" }` (deleting one that is gone; `SavedPage.tsx:297`) | `That saved apartment no longer exists.` | 27 |
 
 Tests that move with the strings:
 
+- `api/src/features/saved/routes.test.ts:158,168` assert `{ error: "not found" }`.
 - `api/src/features/listings/routes.test.ts:96`, `api/src/features/refresh/routes.test.ts:111`,
   `api/src/features/saved/routes.test.ts:223`, `api/src/features/sources/routes.test.ts:73`: each asserts the literal 500 text.
   `api/src/plugins/errors.test.ts` imports the constant and needs no edit.
@@ -59,7 +62,7 @@ Tests that move with the strings:
 
 | File and line | Today | Fix | Rule |
 |---|---|---|---|
-| `web/src/pages/ListingsPage.tsx:168` | `<div className="m-3 border border-rule bg-panel px-3 py-2 text-xs">`, the per-source result of a refresh, drawn as a bordered box inside the bordered island | Drop the inset box: render the strip with `border-b border-rule` and the island's padding, as the key under the table is | Cards in cards (hand-read, the detector found 0 hits; not drawn on the board) |
+| `web/src/pages/ListingsPage.tsx:168` | `<div className="m-3 border border-rule bg-panel px-3 py-2 text-xs">`, the per-source result of a refresh, drawn as a bordered box inside the bordered island | Drop the inset box: render the strip with `border-b border-rule` and the island's padding, as the key under the table is | Cards in cards (hand-read; the detector found 0 hits; the direction left the result strip out of the shot, `directions/ro-housing.md:57`) |
 
-The detector found 0 hits. The control-height call (owner call 7) and the four drawn looks flagged on the page are not
-Change rows.
+The detector found 0 hits. Every other look finding on the page is a Keep (the approved design shows it, or the
+critique's fix is in the code), so there are no other Change rows and no look owner calls.
