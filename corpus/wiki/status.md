@@ -19,6 +19,8 @@ Brief 29 (the Chromium layers shared with newspapper and gazette on a pinned bas
 
 Brief 32 (the colour mode kept under `ro-housing.theme`, the bare `theme` read once) was built on 2026-11-26 and awaits a deploy (`deploy`); see [log.md](../log.md).
 
+Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
+
 ## By area
 
 - **On the VPS: ready, not deployed** (2026-11-04). Sign-in (a seeded local account or Sign in

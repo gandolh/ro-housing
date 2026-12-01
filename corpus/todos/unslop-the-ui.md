@@ -1,0 +1,65 @@
+---
+title: Unslop ro-housing's UI text and look
+created: 2026-12-01
+status: open
+---
+
+The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it and on
+its seven owner calls. No brief is filed yet. Quoted strings are copied from the source as of 2026-12-01.
+
+## The words
+
+### Report an issue
+
+| File and line | Today | Proposed | Pattern |
+|---|---|---|---|
+| `web/src/components/ReportIssueButton.tsx:70` | `Report (${counter} — full)` | `Report (${counter}, full)` | 13 |
+| `web/src/components/ReportIssueButton.tsx:42` | `Please write something first.` | `Write something first.` | 23 |
+| `web/src/components/ReportIssueButton.tsx:104` | `Saved. Thanks.` | `Saved.` | 22 |
+
+### Sign-in screen
+
+| File and line | Today | Proposed | Pattern |
+|---|---|---|---|
+| `web/src/LoginPage.tsx:53` | `Sign in to see the listings and your shortlist.` | `Sign in to see the listings and your saved apartments.` | 11 |
+| `web/src/AuthGate.tsx:26` | `Try again` (the button on the session error) | `Retry` (the load-error button on three pages already says Retry) | 11 |
+
+### Saved
+
+| File and line | Today | Proposed | Pattern |
+|---|---|---|---|
+| `web/src/pages/SavedPage.tsx:90` | `floorsTotal: "floors"` (used in "Your edits to it are lost: ...") | `floorsTotal: "top floor"` (the field's label is "Top floor", `ApartmentForm.tsx:114`) | 11 |
+| `web/src/pages/SavedPage.tsx:411` | `Clear` (button on "Already saved on ...") | `Dismiss` (Ward's error already uses it, `LoginPage.tsx:120`) | 11 |
+| `web/src/components/FillGaps.tsx:51` | `The model couldn't fill the gaps: ${job.error ?? "no reason given"}` | `The model couldn't fill the gaps. ${reason}`, where `reason` is `job.error` with its first letter capitalised, as `apiErrorMessage` does in `web/src/api.ts:116`, or `No reason given.` | 14 |
+| `web/src/components/FillGaps.tsx:53` | `Fill the gaps was cancelled: ${job.error ?? "no reason given"}` | `Fill the gaps was cancelled. ${reason}` | 14 |
+| `web/src/components/VatMarker.tsx:4` | `Before VAT (TVA): the page gives this price without it` | `Before VAT (TVA). The page gives this price without it` | 14 |
+
+### Sources
+
+| File and line | Today | Proposed | Pattern |
+|---|---|---|---|
+| `web/src/pages/SourcesPage.tsx:200` | `modified` (tag on a changed row) | `unsaved` (the head already says "N unsaved") | 11 |
+
+### Server error that reaches the page
+
+| File and line | Today | Proposed | Pattern |
+|---|---|---|---|
+| `api/src/plugins/errors.ts:5` | `Something went wrong on the server.` | `The server hit an error. Try again, or check its log.` | 25, 27 |
+
+Tests that move with the strings:
+
+- `api/src/features/listings/routes.test.ts:96`, `api/src/features/refresh/routes.test.ts:111`,
+  `api/src/features/saved/routes.test.ts:223`, `api/src/features/sources/routes.test.ts:73`: each asserts the literal 500 text.
+  `api/src/plugins/errors.test.ts` imports the constant and needs no edit.
+- `web/src/pages/SavedPage.test.tsx:484` (`/couldn't fill the gaps: the cloud model answered 429/`) and
+  `web/src/pages/SavedPage.test.tsx:488` (`"Fill the gaps was cancelled: cleared"`).
+- No unit test and no spec in `e2e/` asserts the other strings (grep over `web/src` and `e2e`).
+
+## The look
+
+| File and line | Today | Fix | Rule |
+|---|---|---|---|
+| `web/src/pages/ListingsPage.tsx:168` | `<div className="m-3 border border-rule bg-panel px-3 py-2 text-xs">`, the per-source result of a refresh, drawn as a bordered box inside the bordered island | Drop the inset box: render the strip with `border-b border-rule` and the island's padding, as the key under the table is | Cards in cards (hand-read, the detector found 0 hits; not drawn on the board) |
+
+The detector found 0 hits. The control-height call (owner call 7) and the four drawn looks flagged on the page are not
+Change rows.
