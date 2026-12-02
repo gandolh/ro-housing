@@ -34,9 +34,16 @@ export function updateSource(id: string, patch: { searchUrl?: string | null; ena
   db.prepare(`UPDATE sources SET ${fields.join(", ")} WHERE id = ?`).run(...values);
 }
 
-export function markSourceRun(id: string, ok: boolean, count: number | null = null): void {
+export function upsertSource(id: string, displayName: string): void {
+  db.prepare(
+    `INSERT INTO sources (id, display_name) VALUES (?, ?)
+     ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name`,
+  ).run(id, displayName);
+}
+
+export function markSourceRun(id: string, ok: boolean, count: number | null = null, now: number = Date.now()): void {
   db.prepare(`UPDATE sources SET last_run_at = ?, last_run_ok = ?, last_run_count = ? WHERE id = ?`).run(
-    Date.now(),
+    now,
     ok ? 1 : 0,
     ok ? count : null,
     id,

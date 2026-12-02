@@ -26,7 +26,7 @@ vi.mock("../sources/index.ts", () => ({
   },
 }));
 vi.mock("../listings/index.ts", () => ({
-  upsertListingWithSnapshot: () => {},
+  upsertListing: () => ({ inserted: true, priceChanged: false }),
 }));
 vi.mock("../../adapters/index.ts", () => ({
   ADAPTER_REGISTRY: {

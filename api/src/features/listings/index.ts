@@ -1,2 +1,2 @@
 export { listingsRoutes } from "./routes.ts";
-export { upsertListingWithSnapshot } from "./store.ts";
+export { markMissingGone, upsertListing, type ListingInput } from "./store.ts";

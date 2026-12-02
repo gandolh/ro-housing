@@ -4,7 +4,7 @@ import { testApp } from "../../testing/test-app.ts";
 
 process.env.RO_HOUSING_DB = ":memory:";
 const { db } = await import("../../db/index.ts");
-const { listingsRoutes, upsertListingWithSnapshot } = await import("./index.ts");
+const { listingsRoutes, upsertListing } = await import("./index.ts");
 
 const LISTING_KEYS = [
   "id",
@@ -31,17 +31,13 @@ interface Listing {
 describe("GET /api/listings", () => {
   let app: FastifyInstance;
   beforeAll(async () => {
-    upsertListingWithSnapshot(
+    upsertListing(
       "storia",
       { sourceUid: "s1", url: "https://example.com/1", title: "One", priceEur: 120000, sqm: 70.5, raw: {} },
       1000,
     );
-    upsertListingWithSnapshot(
-      "storia",
-      { sourceUid: "s1", url: "https://example.com/1", priceEur: 110000, raw: {} },
-      2000,
-    );
-    upsertListingWithSnapshot(
+    upsertListing("storia", { sourceUid: "s1", url: "https://example.com/1", priceEur: 110000, raw: {} }, 2000);
+    upsertListing(
       "imobiliare",
       { sourceUid: "i1", url: "https://example.com/2", priceEur: 90000, pricePlusVat: true, raw: {} },
       1500,

@@ -1,4 +1,3 @@
-import type { ScrapedListing } from "../../adapters/types.ts";
 import { db } from "../../db/index.ts";
 
 export interface ListingRow {
@@ -15,11 +14,33 @@ export interface ListingRow {
   first_seen: number;
   last_seen: number;
   raw_json: string | null;
+  gone_at: number | null;
+  card_text: string | null;
 }
 
+export interface ListingInput {
+  sourceUid: string;
+  url: string;
+  title?: string | null;
+  priceEur?: number | null;
+  pricePlusVat?: boolean | null;
+  rooms?: number | null;
+  sqm?: number | null;
+  location?: string | null;
+  text?: string | null;
+  raw?: Record<string, unknown> | null;
+}
+
+export interface UpsertOutcome {
+  inserted: boolean;
+  priceChanged: boolean;
+}
+
+const findListingStmt = db.prepare(`SELECT id FROM listings WHERE source_id = ? AND source_uid = ?`);
+
 const upsertListingStmt = db.prepare(`
-  INSERT INTO listings (source_id, source_uid, url, title, price_eur, price_plus_vat, rooms, sqm, location, first_seen, last_seen, raw_json)
-  VALUES (@source_id, @source_uid, @url, @title, @price_eur, @price_plus_vat, @rooms, @sqm, @location, @now, @now, @raw_json)
+  INSERT INTO listings (source_id, source_uid, url, title, price_eur, price_plus_vat, rooms, sqm, location, first_seen, last_seen, raw_json, card_text)
+  VALUES (@source_id, @source_uid, @url, @title, @price_eur, @price_plus_vat, @rooms, @sqm, @location, @now, @now, @raw_json, @card_text)
   ON CONFLICT(source_id, source_uid) DO UPDATE SET
     url = excluded.url,
     title = excluded.title,
@@ -29,8 +50,14 @@ const upsertListingStmt = db.prepare(`
     sqm = excluded.sqm,
     location = excluded.location,
     last_seen = excluded.last_seen,
-    raw_json = excluded.raw_json
-  RETURNING id, price_eur
+    raw_json = excluded.raw_json,
+    card_text = excluded.card_text,
+    gone_at = NULL
+  RETURNING id
+`);
+
+const latestPriceStmt = db.prepare(`
+  SELECT price_eur FROM price_history WHERE listing_id = ? ORDER BY observed_at DESC LIMIT 1
 `);
 
 const insertPriceHistoryStmt = db.prepare(`
@@ -38,21 +65,38 @@ const insertPriceHistoryStmt = db.prepare(`
   VALUES (?, ?, ?)
 `);
 
-export function upsertListingWithSnapshot(sourceId: string, scraped: ScrapedListing, now: number): void {
+export function upsertListing(sourceId: string, listing: ListingInput, now: number): UpsertOutcome {
+  const existed = findListingStmt.get(sourceId, listing.sourceUid) !== undefined;
+  const price = listing.priceEur ?? null;
   const row = upsertListingStmt.get({
     source_id: sourceId,
-    source_uid: scraped.sourceUid,
-    url: scraped.url,
-    title: scraped.title ?? null,
-    price_eur: scraped.priceEur ?? null,
-    price_plus_vat: scraped.pricePlusVat === undefined ? null : Number(scraped.pricePlusVat),
-    rooms: scraped.rooms ?? null,
-    sqm: scraped.sqm ?? null,
-    location: scraped.location ?? null,
+    source_uid: listing.sourceUid,
+    url: listing.url,
+    title: listing.title ?? null,
+    price_eur: price,
+    price_plus_vat: listing.pricePlusVat == null ? null : Number(listing.pricePlusVat),
+    rooms: listing.rooms ?? null,
+    sqm: listing.sqm ?? null,
+    location: listing.location ?? null,
     now,
-    raw_json: JSON.stringify(scraped.raw),
-  }) as { id: number; price_eur: number | null };
-  insertPriceHistoryStmt.run(row.id, now, scraped.priceEur ?? null);
+    raw_json: listing.raw == null ? null : JSON.stringify(listing.raw),
+    card_text: listing.text ?? null,
+  }) as { id: number };
+  const latest = latestPriceStmt.get(row.id) as { price_eur: number | null } | undefined;
+  const differs = latest === undefined || latest.price_eur !== price;
+  const recorded = differs && insertPriceHistoryStmt.run(row.id, now, price).changes > 0;
+  return { inserted: !existed, priceChanged: existed && recorded };
+}
+
+const markGoneStmt = db.prepare(`
+  UPDATE listings SET gone_at = @now
+  WHERE source_id = @source_id
+    AND gone_at IS NULL
+    AND source_uid NOT IN (SELECT value FROM json_each(@seen))
+`);
+
+export function markMissingGone(sourceId: string, seenUids: readonly string[], now: number): number {
+  return markGoneStmt.run({ source_id: sourceId, seen: JSON.stringify(seenUids), now }).changes;
 }
 
 export interface ListingWithHistory extends ListingRow {

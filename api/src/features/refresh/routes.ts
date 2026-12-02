@@ -3,7 +3,7 @@ import type { FastifyBaseLogger } from "fastify";
 import { ADAPTER_REGISTRY } from "../../adapters/index.ts";
 import { errorSchema } from "../../lib/error-body.ts";
 import { RESTARTING } from "../../plugins/shutdown.ts";
-import { upsertListingWithSnapshot } from "../listings/index.ts";
+import { upsertListing } from "../listings/index.ts";
 import { listSources, markSourceRun } from "../sources/index.ts";
 import { refreshResultSchema } from "./schema.ts";
 
@@ -60,7 +60,7 @@ async function refreshAll(log: FastifyBaseLogger, signal: AbortSignal) {
       const scraped = await adapter.scrape(src.search_url, signal);
       const now = Date.now();
       for (const row of scraped) {
-        upsertListingWithSnapshot(src.id, row, now);
+        upsertListing(src.id, { ...row, text: typeof row.raw.snippet === "string" ? row.raw.snippet : null }, now);
       }
       markSourceRun(src.id, true, scraped.length);
       results.push({
