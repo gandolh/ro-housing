@@ -16,6 +16,7 @@ const FULL: Search = {
   maxPrice: "95000",
   rooms: ["2", "3"],
   source: "storia",
+  starred: false,
   sort: "priceAsc",
 };
 
@@ -36,6 +37,13 @@ describe("the address", () => {
     const query = searchToQuery(FULL);
     expect(query).toBe("?q=2+camere+Girocului&maxPrice=95000&rooms=2%2C3&source=storia&sort=priceAsc");
     expect(searchFromQuery(query)).toEqual(FULL);
+  });
+
+  it("keeps the Starred filter as starred=1", () => {
+    expect(searchToQuery({ ...EMPTY_SEARCH, starred: true })).toBe("?starred=1");
+    expect(searchFromQuery("?starred=1")).toEqual({ ...EMPTY_SEARCH, starred: true });
+    expect(searchFromQuery("?starred=0")).toEqual(EMPTY_SEARCH);
+    expect(isEmptySearch({ ...EMPTY_SEARCH, starred: true })).toBe(false);
   });
 
   it("writes nothing for the empty search and leaves defaults out", () => {
@@ -79,5 +87,6 @@ describe("listingParams", () => {
       sort: "priceAsc",
     });
     expect(listingParams(EMPTY_SEARCH)).toEqual({ sort: "newest" });
+    expect(listingParams({ ...EMPTY_SEARCH, starred: true })).toEqual({ starred: true, sort: "newest" });
   });
 });

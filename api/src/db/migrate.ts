@@ -6,6 +6,7 @@ const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
   { table: "sources", column: "last_run_count", type: "INTEGER" },
   { table: "listings", column: "gone_at", type: "INTEGER" },
   { table: "listings", column: "card_text", type: "TEXT" },
+  { table: "listings", column: "starred_at", type: "INTEGER" },
 ];
 
 export function addMissingColumns(db: Database.Database): void {

@@ -17,6 +17,7 @@ export interface ListingRow {
   raw_json: string | null;
   gone_at: number | null;
   card_text: string | null;
+  starred_at: number | null;
 }
 
 export interface ListingInput {
@@ -111,6 +112,7 @@ export interface ListingQuery {
   maxPrice?: number;
   rooms: readonly number[];
   source?: string;
+  starred?: boolean;
   sort: ListingSort;
 }
 
@@ -152,11 +154,13 @@ export function listListings(query: ListingQuery): ListingWithHistory[] {
   const words = fold(query.q ?? "")
     .split(/\s+/)
     .filter(Boolean);
-  const all = (
-    query.source
-      ? db.prepare(`SELECT * FROM listings WHERE gone_at IS NULL AND source_id = ?`).all(query.source)
-      : db.prepare(`SELECT * FROM listings WHERE gone_at IS NULL`).all()
-  ) as ListingRow[];
+  const where = [query.starred ? "starred_at IS NOT NULL" : "gone_at IS NULL"];
+  const params: string[] = [];
+  if (query.source) {
+    where.push("source_id = ?");
+    params.push(query.source);
+  }
+  const all = db.prepare(`SELECT * FROM listings WHERE ${where.join(" AND ")}`).all(...params) as ListingRow[];
   const rows = all.filter((r) => matches(r, words, query)).sort(SORTS[query.sort]);
   const historyStmt = db.prepare(
     `SELECT observed_at, price_eur FROM price_history WHERE listing_id = ? ORDER BY observed_at ASC`,
@@ -168,4 +172,11 @@ export function listListings(query: ListingQuery): ListingWithHistory[] {
       price_eur: number | null;
     }[],
   }));
+}
+
+const starStmt = db.prepare(`UPDATE listings SET starred_at = COALESCE(starred_at, ?) WHERE id = ?`);
+const unstarStmt = db.prepare(`UPDATE listings SET starred_at = NULL WHERE id = ?`);
+
+export function setStarred(id: number, starred: boolean, now: number): boolean {
+  return (starred ? starStmt.run(now, id) : unstarStmt.run(id)).changes > 0;
 }

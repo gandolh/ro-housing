@@ -41,6 +41,18 @@ const ROOM_OPTIONS = [
   { value: "4", label: "4+" },
 ] as const;
 
+const STARRED_OPTIONS = [
+  {
+    value: "starred",
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <Icon name="star" />
+        Starred
+      </span>
+    ),
+  },
+] as const;
+
 const TYPING_PAUSE_MS = 300;
 
 function Labeled({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
@@ -52,7 +64,7 @@ function Labeled({ label, className, children }: { label: string; className?: st
   );
 }
 
-export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void }) {
+export function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
   const [search, setSearch] = useState<Search>(() => loadSearch(window.location.search));
@@ -61,6 +73,7 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
   const [lastResult, setLastResult] = useState<RefreshResult | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ error: unknown } | null>(null);
+  const [starError, setStarError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const latest = useRef(0);
 
@@ -138,6 +151,16 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
     await reload();
   };
 
+  const star = async (listing: Listing, starred: boolean) => {
+    setStarError(null);
+    try {
+      await api.setStar(listing.id, starred);
+      setListings((ls) => ls.map((l) => (l.id === listing.id ? { ...l, starred } : l)));
+    } catch (err) {
+      setStarError(`Couldn't ${starred ? "star" : "unstar"} that listing. ${apiErrorMessage(err)}`);
+    }
+  };
+
   const failed = sources.filter((s) => s.enabled && s.lastRunOk === false).map((s) => s.displayName);
 
   return (
@@ -187,13 +210,23 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
             />
           </Labeled>
 
+          <Labeled label="Shortlist" className="max-[820px]:col-span-2">
+            <ToggleGroup
+              label="Shortlist"
+              options={STARRED_OPTIONS}
+              value={search.starred ? ["starred"] : []}
+              className="max-[820px]:flex max-[820px]:w-full"
+              onValueChange={(on) => setSearch((s) => ({ ...s, starred: on.length > 0 }))}
+            />
+          </Labeled>
+
           <Labeled label="Source" className="max-[820px]:col-span-2">
             <Select
               items={sourceLabels}
               value={search.source}
               onValueChange={(v) => setSearch((s) => ({ ...s, source: String(v) }))}
             >
-              <SelectTrigger aria-label="Source" className="h-10 w-56 max-[820px]:h-12 max-[820px]:w-full">
+              <SelectTrigger aria-label="Source" className="h-10 w-44 max-[820px]:h-12 max-[820px]:w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup className="min-w-72">
@@ -213,7 +246,7 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
               value={search.sort}
               onValueChange={(v) => setSearch((s) => ({ ...s, sort: v as SearchSort }))}
             >
-              <SelectTrigger aria-label="Sort by" className="h-10 w-52 max-[820px]:h-12 max-[820px]:w-full">
+              <SelectTrigger aria-label="Sort by" className="h-10 w-44 max-[820px]:h-12 max-[820px]:w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -251,6 +284,12 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
           </p>
         )}
       </IslandHead>
+
+      {starError && (
+        <p role="alert" className="m-3 border border-bad bg-bad-soft px-3 py-2 text-xs text-bad">
+          {starError}
+        </p>
+      )}
 
       {refreshError && (
         <p role="alert" className="m-3 border border-bad bg-bad-soft px-3 py-2 text-xs text-bad">
@@ -296,8 +335,9 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
         <ListingsTable
           listings={listings}
           sources={sources}
-          onSave={(l) => onSaveLink(l.url)}
+          onStar={(l, on) => void star(l, on)}
           searching={!isEmptySearch(search)}
+          starredOnly={searchToQuery(search) === "?starred=1"}
           onClear={clear}
         />
       )}

@@ -5,14 +5,10 @@ import { ListingsPage } from "./pages/ListingsPage.tsx";
 import { SavedPage } from "./pages/SavedPage.tsx";
 import { SourcesPage } from "./pages/SourcesPage.tsx";
 
+const noLink = () => undefined;
+
 export function App({ account }: { account?: ReactNode } = {}) {
   const [tab, setTab] = useState<string>("listings");
-  const [incomingLink, setIncomingLink] = useState<string | null>(null);
-
-  const saveLink = (url: string) => {
-    setIncomingLink(url);
-    setTab("saved");
-  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -40,10 +36,10 @@ export function App({ account }: { account?: ReactNode } = {}) {
             </TabsTab>
           </TabsList>
           <TabsPanel value="listings" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
-            <ListingsPage onSaveLink={saveLink} />
+            <ListingsPage />
           </TabsPanel>
           <TabsPanel value="saved" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
-            <SavedPage incomingLink={incomingLink} onIncomingTaken={() => setIncomingLink(null)} />
+            <SavedPage incomingLink={null} onIncomingTaken={noLink} />
           </TabsPanel>
           <TabsPanel value="sources" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
             <SourcesPage active={tab === "sources"} />

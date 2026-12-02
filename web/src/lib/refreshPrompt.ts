@@ -29,7 +29,7 @@ export function buildRefreshPrompt(search: Search, sources: Source[], origin: st
     "Refresh ro-housing's listings. Work in my ro-housing checkout and follow docs/refresh.md.",
     "",
     `My search: ${mine}.`,
-    `Results: ${origin}${base}${searchToQuery(search)}`,
+    `Results: ${origin}${base}${searchToQuery({ ...search, starred: false })}`,
   ];
   if (ran.length === 0) {
     lines.push("Last refresh: never.");

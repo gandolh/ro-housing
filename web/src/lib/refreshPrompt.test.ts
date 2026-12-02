@@ -18,7 +18,14 @@ function source(over: Partial<Source>): Source {
   };
 }
 
-const search: Search = { q: "2 camere girocului", maxPrice: "110000", rooms: ["2", "3"], source: "", sort: "newest" };
+const search: Search = {
+  q: "2 camere girocului",
+  maxPrice: "110000",
+  rooms: ["2", "3"],
+  source: "",
+  starred: false,
+  sort: "newest",
+};
 const origin = "http://127.0.0.1:5198";
 const base = "/ro-housing/";
 

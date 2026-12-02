@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 process.env.RO_HOUSING_DB = ":memory:";
 const { db } = await import("../../db/index.ts");
-const { listListings, markMissingGone, upsertListing } = await import("./store.ts");
+const { listListings, markMissingGone, setStarred, upsertListing } = await import("./store.ts");
 
 interface Stored {
   source_uid: string;
@@ -11,6 +11,7 @@ interface Stored {
   price_eur: number | null;
   gone_at: number | null;
   card_text: string | null;
+  starred_at: number | null;
 }
 
 const stored = (uid: string, source = "storia") =>
@@ -208,5 +209,54 @@ describe("listListings", () => {
     expect(uids({ sort: "priceAsc" })).toEqual(["b", "a", "c", "d", "e"]);
     expect(uids({ sort: "priceDesc" })).toEqual(["d", "c", "a", "b", "e"]);
     expect(uids({ sort: "ppsqmAsc" })).toEqual(["a", "d", "b", "c", "e"]);
+  });
+});
+
+describe("stars", () => {
+  const uids = (starred: boolean) => listListings({ rooms: [], sort: "newest", starred }).map((r) => r.source_uid);
+
+  beforeEach(() => {
+    db.exec("DELETE FROM price_history; DELETE FROM listings;");
+  });
+
+  it("stars and unstars a listing, and answers false for an unknown id", () => {
+    upsertListing("storia", flat("a"), 1000);
+    const id = db.prepare("SELECT id FROM listings").pluck().get() as number;
+    expect(setStarred(id, true, 5000)).toBe(true);
+    expect(stored("a").starred_at).toBe(5000);
+    expect(setStarred(id, true, 6000)).toBe(true);
+    expect(stored("a").starred_at).toBe(5000);
+    expect(setStarred(id, false, 7000)).toBe(true);
+    expect(stored("a").starred_at).toBeNull();
+    expect(setStarred(id + 99, true, 5000)).toBe(false);
+    expect(setStarred(id + 99, false, 5000)).toBe(false);
+  });
+
+  it("leaves the star alone when an import sees the listing again, with a new price", () => {
+    upsertListing("storia", flat("a"), 1000);
+    const id = db.prepare("SELECT id FROM listings").pluck().get() as number;
+    setStarred(id, true, 5000);
+    upsertListing("storia", flat("a", 80000), 6000);
+    markMissingGone("storia", [], 7000);
+    upsertListing("storia", flat("a", 70000), 8000);
+    expect(stored("a")).toMatchObject({ starred_at: 5000, gone_at: null, price_eur: 70000 });
+  });
+
+  it("shows a starred gone listing under starred and nowhere else", () => {
+    upsertListing("storia", flat("kept"), 1000);
+    upsertListing("storia", flat("gone-star"), 1000);
+    upsertListing("storia", flat("gone-plain"), 1000);
+    upsertListing("storia", flat("other"), 1000);
+    for (const uid of ["kept", "gone-star"]) {
+      setStarred(db.prepare("SELECT id FROM listings WHERE source_uid = ?").pluck().get(uid) as number, true, 5000);
+    }
+    markMissingGone("storia", ["kept", "other"], 2000);
+
+    expect(uids(true).sort()).toEqual(["gone-star", "kept"]);
+    expect(uids(false).sort()).toEqual(["kept", "other"]);
+    expect(listListings({ rooms: [], sort: "newest" }).map((r) => r.source_uid)).not.toContain("gone-star");
+    expect(listListings({ rooms: [], sort: "newest", starred: true, q: "gone-star" }).map((r) => r.source_uid)).toEqual(
+      ["gone-star"],
+    );
   });
 });

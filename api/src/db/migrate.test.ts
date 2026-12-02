@@ -141,3 +141,34 @@ describe("gone_at, card_text and the card text backfill", () => {
     expect(cardTexts(db).snippet).toBe("from an import");
   });
 });
+
+describe("starred_at", () => {
+  it("adds the column to a database without it, keeps every row and leaves them unstarred", () => {
+    const db = new Database(":memory:");
+    db.exec(
+      SCHEMA.split("\n")
+        .filter((line) => !line.includes("starred_at"))
+        .join("\n"),
+    );
+    db.exec(`INSERT INTO sources (id, display_name) VALUES ('storia', 'storia.ro')`);
+    db.exec(`INSERT INTO listings (source_id, source_uid, url, price_eur, first_seen, last_seen, gone_at)
+      VALUES ('storia', 'a', 'https://www.storia.ro/ro/oferta/a', 90000, 1, 2, NULL),
+             ('storia', 'b', 'https://www.storia.ro/ro/oferta/b', 80000, 1, 2, 3)`);
+    db.exec(
+      `INSERT INTO saved (url, site, saved_at, updated_at) VALUES ('https://www.storia.ro/ro/oferta/a', 'storia.ro', 1, 1)`,
+    );
+    expect(columns(db, "listings")).not.toContain("starred_at");
+
+    db.exec(SCHEMA);
+    addMissingColumns(db);
+    addMissingColumns(db);
+
+    expect(columns(db, "listings").filter((c) => c === "starred_at")).toHaveLength(1);
+    expect(db.prepare("SELECT source_uid, price_eur, gone_at, starred_at FROM listings ORDER BY id").all()).toEqual([
+      { source_uid: "a", price_eur: 90000, gone_at: null, starred_at: null },
+      { source_uid: "b", price_eur: 80000, gone_at: 3, starred_at: null },
+    ]);
+    expect(columns(db, "saved")).not.toContain("starred_at");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM saved").get()).toEqual({ n: 1 });
+  });
+});

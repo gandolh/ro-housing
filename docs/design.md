@@ -90,7 +90,7 @@ Beside them: `Icon` (a few 24-unit line icons, drawn here, no icon package), `Ru
 
 - **default**: the quiet secondary button, a 1 px rule on the panel. Refresh prompt, Refresh, Discard, Cancel.
 - **primary**: solid ink, flat, bold. One per screen where there is an action: Fetch details on Saved, Save on Sources. Refresh is never the loudest control.
-- **ghost**: no chrome until the pointer is over it. Save on a listing (with a bookmark icon; it opens a draft, it is not a toggle), Edit and Delete (icons, 48 px icon buttons on a phone).
+- **ghost**: no chrome until the pointer is over it. The star on a listing (a toggle with `aria-pressed`, outline when off and filled when on, icon-only), Edit and Delete (icons, 48 px icon buttons on a phone).
 - A disabled button drops to `ink-faint` on a soft rule.
 
 ### Tabs
@@ -108,7 +108,7 @@ The source control lists each site with its last run. A source that failed shows
 ### Listings table
 
 - Columns: Title, Source, Rooms, m², **Price** (16 px bold, right-aligned, the first stop), €/m², Location, Age, History, Save. Titles take two lines at most, set by the column's width, never a clamp. Prices keep the app's format (`89.000 €`, `1.712 €/m²`) and the `+TVA` marker.
-- Widths: the full table from 1200 px; from 960 to 1199 the table with Location under the title, History narrower and Save icon-only; two-column cards from 640 to 959; one column below 640. Saved draws its table from 1200 and cards below.
+- Widths: the full table from 1200 px; from 960 to 1199 the table with Location under the title, History narrower; two-column cards from 640 to 959; one column below 640. Saved draws its table from 1200 and cards below.
 - `new`: an ochre dot and the word, on a row first seen two days ago or less (the day count the Age column shows, `isNew` in `lib/format.ts`).
 - Stale rows (not found by their source's last refresh) are dimmed to `ink-dim`, 4.5:1 or better, and carry a hollow ring before the Age. The foot key says so: `Dimmed: not found by its source’s last refresh.` and `new: first seen 2 days ago or less. A row can be both new and dimmed.`
 - Gone listings (`gone_at`) aren't listed at all; with nothing matching the table area says `No listings match.` with a `Clear search` button.

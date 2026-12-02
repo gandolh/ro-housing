@@ -205,7 +205,7 @@ The owner approved the redesign "The console, re-ruled" on the estate redesign b
 - **A row is `new`** when its `firstSeen` is two days old or less, computed in the web from data it already has (`isNew`, the same day count as the Age column). There is no seen flag in the API.
 - **Source health:** the source control lists each site with its last run; a failed site shows a square `failed` chip, and the head band carries `<site> failed on its last run`.
 - **The table breaks at 960 px**, where titles still take two lines. Between 960 and 1199 the table keeps Location under the title; from 640 to 959 the listings are two-column cards; below 640, one column.
-- **No saved mark on a listing.** The saved table has no link to listings (saved is keyed by URL), so a listing's Save opens a draft as before.
+- **No saved mark on a listing.** The saved table has no link to listings (saved is keyed by URL), so a listing's Save opened a draft. (Replaced on 2026-12-02: a listing now carries a star, see "A star replaces Save".)
 - **The URL field stays on unchecked sources**, on a phone too; hiding it would change what the field is for.
 - **Stale rows** are drawn as the app computes them (`staleCutoffs`); a ring before the Age and a key in the foot say so.
 
@@ -279,6 +279,21 @@ database the owner refreshes), what goes and the order of the briefs, is
   "sort plus order" (one sort). The owner's ask of 2026-12-02 ("specify my description or keywords, he will scrap the
   sources and present the offers that are available") wins on all three.
 - **The `+TVA` marker stacks under the number** in the table, so a bold price no longer overprints the €/m² cell.
+
+### A star replaces Save
+
+- **The owner's answer, 2026-12-02: "Star instead".** Each row and card has a star toggle where Save was, so keeping a
+  few flats to compare is a mark on the listing, as storia.ro, imobiliare.ro and OLX do it. The hand-over of a link to
+  the Saved tab (`onSaveLink`) is gone; the Saved tab itself stays until its own brief removes it.
+- **One column, two routes.** `listings.starred_at` (INTEGER ms, NULL when not starred) is added in place by
+  `ADDED_COLUMNS` like `gone_at`, nothing copied from `saved`, which is keyed by URL and holds the owner's values and
+  notes. The import's upsert never writes it, so a refresh leaves a star alone, a price change and a gone mark
+  included. `PUT /api/listings/:id/star` and `DELETE /api/listings/:id/star` answer 204 (both idempotent) and 404 for an
+  unknown id, behind the session like the rest. With sign-in, the star is the only write the website keeps.
+- **A Starred toggle** among the filters lists only starred listings, gone ones included, with `gone` in place of the
+  age; everywhere else a gone listing stays hidden. The address keeps it as `starred=1`, `GET /api/listings?starred=1`
+  is the server's side of it, and the listing answer carries `starred` and `gone`. The Refresh prompt's results address
+  leaves `starred` out, since it describes what to scrape, not what the owner keeps.
 
 ### The Report button is dropped
 

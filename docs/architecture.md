@@ -126,10 +126,12 @@ One transaction (features/import/store.ts):
 Respond with { returned, inserted, updated, priceChanges, gone, skipped }
 ```
 
-`GET /api/listings?q=&maxPrice=&rooms=1,2&source=&sort=newest|priceAsc|priceDesc|ppsqmAsc` leaves gone rows out. SQL keeps
-`gone_at IS NULL` and the source; `listListings()` in `features/listings/store.ts` matches the words (`fold()` in
+`GET /api/listings?q=&maxPrice=&rooms=1,2&source=&starred=1&sort=newest|priceAsc|priceDesc|ppsqmAsc` leaves gone rows out. SQL keeps
+`gone_at IS NULL` and the source (with `starred=1` it keeps `starred_at IS NOT NULL` instead, so a starred gone listing shows, and each listing says `starred` and `gone`); `listListings()` in `features/listings/store.ts` matches the words (`fold()` in
 `lib/fold.ts`, over the title, the location and the card text), the max price and the rooms (`4` means 4 or more) in
 code, drops a row whose price or rooms is unknown under a filter, and sorts there, €/m² unknowns last.
+
+`PUT` and `DELETE /api/listings/:id/star` set and clear `listings.starred_at` (204, or 404 for an unknown id). The import never writes the column.
 
 ## Saving one listing (the Saved tab)
 
@@ -185,7 +187,7 @@ Form fills each field still empty right now, marked "from AI" ("edited" once cha
 
 `DELETE /api/saved/fill/:id` cancels (the Cancel button, or leaving the draft while a job runs). Only ids this server started are answered; anything else is a 404. Refresh, Fetch details and the adapters never call Wicket. Without the two settings the routes aren't registered and the draft has no button.
 
-A second Fetch details rebuilds the whole draft, so when the open draft has edits (any field that differs from what the page gave, or notes), the page asks before replacing it; this also covers a "save" handed over from Listings.
+A second Fetch details rebuilds the whole draft, so when the open draft has edits (any field that differs from what the page gave, or notes), the page asks before replacing it; this also covered a "save" handed over from Listings, which the star on Listings replaced on 2026-12-02.
 
 `PUT /api/saved/:id` replaces the whole record (the form always sends every field); `DELETE /api/saved/:id` removes it. Edits never re-fetch the page.
 
@@ -194,7 +196,7 @@ A second Fetch details rebuilds the whole draft, so when the open draft has edit
 Four tables. See `api/src/db/schema.sql` for the canonical version.
 
 - **sources** — one row per adapter we've implemented. Seeded at boot from the adapter registry. Carries the user-pasted `search_url`, an `enabled` flag, and the last-run audit fields: when, whether it worked, and (since 2026-11-04) `last_run_count`, how many listings a run that worked returned.
-- **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape. Since 2026-12-02 two more columns: `gone_at`, set when a complete import no longer saw the listing and cleared when it is seen again (nothing is deleted), and `card_text`, the card's text for the search, which the import sends as `text` and Refresh takes from the adapter's snippet; a one-off backfill under `user_version` 2 filled it from `raw_json`'s `snippet`.
+- **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape. Since 2026-12-02 two more columns: `gone_at`, set when a complete import no longer saw the listing and cleared when it is seen again (nothing is deleted), and `card_text`, the card's text for the search, which the import sends as `text` and Refresh takes from the adapter's snippet; a one-off backfill under `user_version` 2 filled it from `raw_json`'s `snippet`. Also `starred_at` (2026-12-02), when the owner starred it; the import never touches it, and a starred listing stays visible under the Starred filter after it is gone.
 - **saved** — apartments the user saved from a link (session 5). One row per normalized URL (`UNIQUE`). The columns hold what the user confirmed; `raw_json` holds what the page said at fetch time (the draft, which layer filled each field, the description) and `fetched_at` when. Never touched by Refresh, never linked to `listings`.
 - **price_history** — append-only. Since 2026-12-02 one row per price change: a new listing, or a price that differs from the listing's latest row (it was one row per Refresh). Primary key is (listing, observed_at), so a second row in the same millisecond is a no-op.
 

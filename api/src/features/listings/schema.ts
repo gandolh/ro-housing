@@ -10,6 +10,7 @@ export const listingQuerySchema = z.object({
     .regex(/^[1-4](,[1-4])*$/)
     .optional(),
   source: z.string().optional(),
+  starred: z.enum(["1"]).optional(),
   sort: z.enum(LISTING_SORTS).optional(),
 });
 
@@ -26,7 +27,13 @@ const listingSchema = z.object({
   location: z.string().nullable(),
   firstSeen: z.number(),
   lastSeen: z.number(),
+  starred: z.boolean(),
+  gone: z.boolean(),
   history: z.array(z.object({ observedAt: z.number(), priceEur: z.number().nullable() })),
 });
 
 export const listingListSchema = z.array(listingSchema);
+
+export const listingParamsSchema = z.object({ id: z.coerce.number().int().positive() });
+
+export const errorSchema = z.object({ error: z.string() });

@@ -19,10 +19,15 @@ const LISTING_KEYS = [
   "location",
   "firstSeen",
   "lastSeen",
+  "starred",
+  "gone",
   "history",
 ];
 
 interface Listing {
+  id: number;
+  starred: boolean;
+  gone: boolean;
   sourceUid: string;
   sourceId: string;
   history: { observedAt: number; priceEur: number | null }[];
@@ -100,5 +105,51 @@ describe("GET /api/listings", () => {
     expect(broken.json()).toEqual({ error: "Something went wrong on the server." });
     expect(broken.body).not.toContain("long ago");
     db.prepare("UPDATE listings SET first_seen = 1000 WHERE source_uid = 's1'").run();
+  });
+});
+
+describe("the star routes", () => {
+  let app: FastifyInstance;
+  beforeAll(async () => {
+    db.exec("DELETE FROM price_history; DELETE FROM listings;");
+    upsertListing("storia", { sourceUid: "a", url: "https://example.com/a", title: "A", priceEur: 1, raw: {} }, 1000);
+    upsertListing("storia", { sourceUid: "b", url: "https://example.com/b", title: "B", priceEur: 2, raw: {} }, 1000);
+    app = await testApp(async (a) => {
+      await a.register(listingsRoutes);
+    });
+  });
+  afterAll(() => app.close());
+
+  const list = async (query = "") => (await app.inject({ url: `/api/listings${query}` })).json<Listing[]>();
+  const idOf = async (uid: string) => (await list()).find((l) => l.sourceUid === uid)?.id ?? 0;
+
+  it("stars with PUT, unstars with DELETE, and answers 204 both times", async () => {
+    const id = await idOf("a");
+    expect((await app.inject({ method: "PUT", url: `/api/listings/${id}/star` })).statusCode).toBe(204);
+    expect((await list()).map((l) => [l.sourceUid, l.starred])).toEqual([
+      ["b", false],
+      ["a", true],
+    ]);
+    expect((await list("?starred=1")).map((l) => l.sourceUid)).toEqual(["a"]);
+    expect((await app.inject({ method: "DELETE", url: `/api/listings/${id}/star` })).statusCode).toBe(204);
+    expect((await list("?starred=1")).map((l) => l.sourceUid)).toEqual([]);
+  });
+
+  it("answers 404 for an unknown id and 400 for a bad one", async () => {
+    for (const method of ["PUT", "DELETE"] as const) {
+      const missing = await app.inject({ method, url: "/api/listings/99999/star" });
+      expect(missing.statusCode).toBe(404);
+      expect(missing.json()).toEqual({ error: "not found" });
+      expect((await app.inject({ method, url: "/api/listings/abc/star" })).statusCode).toBe(400);
+    }
+  });
+
+  it("lists a starred gone listing under starred=1 with gone true, and hides it otherwise", async () => {
+    const id = await idOf("b");
+    await app.inject({ method: "PUT", url: `/api/listings/${id}/star` });
+    db.prepare("UPDATE listings SET gone_at = 2000 WHERE id = ?").run(id);
+    expect((await list()).map((l) => l.sourceUid)).toEqual(["a"]);
+    expect((await list("?starred=1")).map((l) => [l.sourceUid, l.gone])).toEqual([["b", true]]);
+    expect((await app.inject({ url: "/api/listings?starred=0" })).statusCode).toBe(400);
   });
 });

@@ -9,10 +9,11 @@ export interface Search {
   maxPrice: string;
   rooms: RoomChoice[];
   source: string;
+  starred: boolean;
   sort: SearchSort;
 }
 
-export const EMPTY_SEARCH: Search = { q: "", maxPrice: "", rooms: [], source: "", sort: "newest" };
+export const EMPTY_SEARCH: Search = { q: "", maxPrice: "", rooms: [], source: "", starred: false, sort: "newest" };
 
 export const STORAGE_KEY = "ro-housing.search";
 
@@ -24,18 +25,26 @@ export function cleanPrice(value: unknown): string {
   return Number.isFinite(n) && n > 0 ? String(n) : "";
 }
 
-function clean(raw: { q?: unknown; maxPrice?: unknown; rooms?: unknown; source?: unknown; sort?: unknown }): Search {
+function clean(raw: {
+  q?: unknown;
+  maxPrice?: unknown;
+  rooms?: unknown;
+  source?: unknown;
+  starred?: unknown;
+  sort?: unknown;
+}): Search {
   const rooms = Array.isArray(raw.rooms) ? raw.rooms.map(String).filter(isRoom) : [];
   return {
     q: typeof raw.q === "string" ? raw.q : "",
     maxPrice: cleanPrice(raw.maxPrice),
     rooms: ROOM_CHOICES.filter((r) => rooms.includes(r)),
     source: typeof raw.source === "string" ? raw.source : "",
+    starred: raw.starred === true || raw.starred === "1",
     sort: isSort(raw.sort) ? raw.sort : "newest",
   };
 }
 
-const KEYS = ["q", "maxPrice", "rooms", "source", "sort"] as const;
+const KEYS = ["q", "maxPrice", "rooms", "source", "starred", "sort"] as const;
 
 export function searchFromQuery(query: string): Search | null {
   const params = new URLSearchParams(query);
@@ -45,6 +54,7 @@ export function searchFromQuery(query: string): Search | null {
     maxPrice: params.get("maxPrice"),
     rooms: (params.get("rooms") ?? "").split(","),
     source: params.get("source") ?? "",
+    starred: params.get("starred"),
     sort: params.get("sort"),
   });
 }
@@ -55,6 +65,7 @@ export function searchToQuery(search: Search): string {
   if (search.maxPrice !== "") params.set("maxPrice", search.maxPrice);
   if (search.rooms.length > 0) params.set("rooms", search.rooms.join(","));
   if (search.source !== "") params.set("source", search.source);
+  if (search.starred) params.set("starred", "1");
   if (search.sort !== "newest") params.set("sort", search.sort);
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
@@ -92,6 +103,7 @@ export function listingParams(search: Search): {
   maxPrice?: number;
   rooms?: string;
   source?: string;
+  starred?: boolean;
   sort: SearchSort;
 } {
   return {
@@ -99,6 +111,7 @@ export function listingParams(search: Search): {
     maxPrice: search.maxPrice === "" ? undefined : Number(search.maxPrice),
     rooms: search.rooms.length > 0 ? search.rooms.join(",") : undefined,
     source: search.source || undefined,
+    starred: search.starred || undefined,
     sort: search.sort,
   };
 }

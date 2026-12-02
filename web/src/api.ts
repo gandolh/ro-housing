@@ -23,6 +23,8 @@ export interface Listing {
   location: string | null;
   firstSeen: number;
   lastSeen: number;
+  starred: boolean;
+  gone: boolean;
   history: { observedAt: number; priceEur: number | null }[];
 }
 
@@ -154,6 +156,7 @@ export const api = {
     maxPrice?: number;
     rooms?: string;
     source?: string;
+    starred?: boolean;
     sort?: "newest" | "priceAsc" | "priceDesc" | "ppsqmAsc";
   }) => {
     const q = new URLSearchParams();
@@ -161,8 +164,13 @@ export const api = {
     if (params.maxPrice !== undefined) q.set("maxPrice", String(params.maxPrice));
     if (params.rooms) q.set("rooms", params.rooms);
     if (params.source) q.set("source", params.source);
+    if (params.starred) q.set("starred", "1");
     if (params.sort) q.set("sort", params.sort);
     return apiFetch(`/api/listings?${q}`).then(jsonOrApiError<Listing[]>);
+  },
+  setStar: async (id: number, starred: boolean) => {
+    const res = await apiFetch(`/api/listings/${id}/star`, { method: starred ? "PUT" : "DELETE" });
+    if (!res.ok) await jsonOrApiError<never>(res);
   },
   refresh: () => apiFetch("/api/refresh", { method: "POST" }).then(jsonOrApiError<RefreshResult>),
   scrapeLink: (url: string) =>

@@ -34,6 +34,8 @@ function listing(id: number, title: string, sourceId: string, lastSeen: number):
     location: null,
     firstSeen: lastSeen - 10 * DAY,
     lastSeen,
+    starred: false,
+    gone: false,
     history: [],
   };
 }
@@ -85,7 +87,7 @@ describe("<ListingsPage> staleness", () => {
       "GET /api/listings": () => [200, LISTINGS],
       "GET /api/sources": () => [200, SOURCES],
     });
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
 
     expect(await screen.findByText("Seen in the last run")).toBeInTheDocument();
     expect(row(/Seen in the last run/)).not.toHaveAttribute("data-stale");
@@ -99,7 +101,7 @@ describe("<ListingsPage> staleness", () => {
       "GET /api/listings": () => [200, LISTINGS],
       "GET /api/sources": () => [200, SOURCES],
     });
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
 
     const age = await screen.findAllByTitle(/^Last seen \d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
     expect(age).toHaveLength(4);
@@ -113,7 +115,7 @@ describe("<ListingsPage> staleness", () => {
       "POST /api/refresh": () => [500, { error: "database is locked" }],
     });
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     await user.click(screen.getByRole("button", { name: "Refresh" }));
@@ -132,7 +134,7 @@ describe("<ListingsPage> staleness", () => {
       "POST /api/refresh": () => [409, { error: "a refresh is already running" }],
     });
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     await user.click(screen.getByRole("button", { name: "Refresh" }));
@@ -167,7 +169,7 @@ describe("<ListingsPage> a Refresh that finds nothing", () => {
       },
     });
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     await user.click(screen.getByRole("button", { name: "Refresh" }));
@@ -188,7 +190,7 @@ describe("<ListingsPage> a Refresh that finds nothing", () => {
       "POST /api/refresh": () => [200, { perSource: [{ id: "storia", ok: true, count: 4 }] }],
     });
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     await user.click(screen.getByRole("button", { name: "Refresh" }));
@@ -205,7 +207,7 @@ describe("<ListingsPage> prices before VAT", () => {
       "GET /api/listings": () => [200, [net, LISTINGS[0]]],
       "GET /api/sources": () => [200, SOURCES],
     });
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
 
     const marked = await screen.findByRole("row", { name: /New build, priced \+ TVA/ });
     expect(within(marked).getAllByText("+TVA")).toHaveLength(2);
@@ -226,7 +228,7 @@ describe("<ListingsPage> when the API is down", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't load the listings. Can't reach the API: is it running?",
@@ -259,7 +261,7 @@ describe("<ListingsPage> the search", () => {
   it("applies typed words 300 ms after typing stops, and writes them to the address and storage", async () => {
     const urls = mockSearchApi();
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
     expect(urls).toHaveLength(1);
 
@@ -274,7 +276,7 @@ describe("<ListingsPage> the search", () => {
   it("applies at once on Enter", async () => {
     const urls = mockSearchApi();
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     await user.type(screen.getByRole("searchbox", { name: "Search" }), "fabric{Enter}");
@@ -284,7 +286,7 @@ describe("<ListingsPage> the search", () => {
   it("sends the max price, the rooms and the sort", async () => {
     const urls = mockSearchApi();
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     await user.click(screen.getByRole("button", { name: "2" }));
@@ -298,7 +300,7 @@ describe("<ListingsPage> the search", () => {
   it("never sends a max price of zero or less", async () => {
     const urls = mockSearchApi();
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     await user.type(screen.getByRole("spinbutton", { name: "Max price (€)" }), "-5{Enter}");
@@ -310,7 +312,7 @@ describe("<ListingsPage> the search", () => {
     window.localStorage.setItem("ro-housing.search", JSON.stringify({ q: "old" }));
     window.history.replaceState(null, "", "/?q=fabric&rooms=3&sort=priceAsc");
     const urls = mockSearchApi();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     expect(lastUrl(urls).get("q")).toBe("fabric");
@@ -323,7 +325,7 @@ describe("<ListingsPage> the search", () => {
   it("starts from storage when the address has no search", async () => {
     window.localStorage.setItem("ro-housing.search", JSON.stringify({ q: "girocului", maxPrice: "80000" }));
     const urls = mockSearchApi();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     await screen.findByText("Seen in the last run");
 
     expect(lastUrl(urls).get("q")).toBe("girocului");
@@ -338,7 +340,7 @@ describe("<ListingsPage> the search", () => {
       throw new Error("blocked");
     });
     mockSearchApi();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
     expect(await screen.findByText("Seen in the last run")).toBeInTheDocument();
     vi.restoreAllMocks();
   });
@@ -347,7 +349,7 @@ describe("<ListingsPage> the search", () => {
     window.history.replaceState(null, "", "/?q=zzz&maxPrice=1000&rooms=2");
     const urls = mockSearchApi(() => (new URL(urls.at(-1) ?? "", "http://x").searchParams.has("q") ? [] : LISTINGS));
     const user = userEvent.setup();
-    render(<ListingsPage onSaveLink={() => {}} />);
+    render(<ListingsPage />);
 
     expect(await screen.findByText("No listings match.")).toBeInTheDocument();
     expect(screen.getByText("0 listings")).toBeInTheDocument();
@@ -358,5 +360,60 @@ describe("<ListingsPage> the search", () => {
     expect(screen.getByRole("spinbutton", { name: "Max price (€)" })).toHaveValue(null);
     expect(screen.getByRole("button", { name: "2" })).toHaveAttribute("aria-pressed", "false");
     expect(window.location.search).toBe("");
+  });
+});
+
+describe("<ListingsPage> stars", () => {
+  it("stars and unstars a row, and says so when the server refuses", async () => {
+    const calls = mockApi({
+      "GET /api/listings": () => [200, LISTINGS],
+      "GET /api/sources": () => [200, SOURCES],
+      "PUT /api/listings/1/star": () => [204, null],
+      "DELETE /api/listings/1/star": () => [204, null],
+      "PUT /api/listings/2/star": () => [404, { error: "not found" }],
+    });
+    const user = userEvent.setup();
+    render(<ListingsPage />);
+    const star = await screen.findByRole("button", { name: "Star Seen in the last run" });
+    expect(star).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(star);
+    expect(screen.getByRole("button", { name: "Star Seen in the last run" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Star Seen in the last run" }));
+    expect(screen.getByRole("button", { name: "Star Seen in the last run" })).toHaveAttribute("aria-pressed", "false");
+    expect(calls).toContain("PUT /api/listings/1/star");
+    expect(calls).toContain("DELETE /api/listings/1/star");
+
+    await user.click(screen.getByRole("button", { name: "Star Gone since three days" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't star that listing.");
+    expect(screen.getByRole("button", { name: "Star Gone since three days" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("asks only for starred listings when Starred is on, and marks a gone one in place of its age", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const path = apiPath(input);
+        if (path === "/api/sources") return new Response(JSON.stringify(SOURCES));
+        asked.push(input);
+        const rows = input.includes("starred=1")
+          ? [{ ...listing(5, "Kept but gone", "storia", RUN - 9 * DAY), starred: true, gone: true }]
+          : LISTINGS;
+        return new Response(JSON.stringify(rows));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<ListingsPage />);
+    await screen.findByText("Seen in the last run");
+    expect(screen.queryByText("gone")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Starred" }));
+
+    expect(await screen.findByText("Kept but gone")).toBeInTheDocument();
+    expect(within(row(/Kept but gone/)).getByText("gone")).toBeInTheDocument();
+    expect(screen.queryByText("Seen in the last run")).not.toBeInTheDocument();
+    expect(asked.at(-1)).toContain("starred=1");
+    expect(window.location.search).toBe("?starred=1");
   });
 });

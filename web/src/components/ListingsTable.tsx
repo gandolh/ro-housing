@@ -11,8 +11,9 @@ import { Button } from "./ui/Button.tsx";
 interface Props {
   listings: Listing[];
   sources: Source[];
-  onSave: (listing: Listing) => void;
+  onStar: (listing: Listing, starred: boolean) => void;
   searching?: boolean;
+  starredOnly?: boolean;
   onClear?: () => void;
 }
 
@@ -61,24 +62,35 @@ function title(l: Listing): string {
 interface RowProps {
   listing: Listing;
   stale: boolean;
-  onSave: (listing: Listing) => void;
+  onStar: (listing: Listing, starred: boolean) => void;
 }
 
 function ageTitle(l: Listing, stale: boolean): string {
   return `Last seen ${fmtDateTime(l.lastSeen)}${stale ? ", not found by its source’s last refresh" : ""}`;
 }
 
-function SaveButton({ listing, onSave, iconOnly }: Pick<RowProps, "listing" | "onSave"> & { iconOnly?: boolean }) {
+function StarButton({ listing, onStar, className }: Pick<RowProps, "listing" | "onStar"> & { className?: string }) {
   return (
     <Button
       variant="ghost"
-      className={cn(iconOnly && "w-10 px-0")}
-      aria-label={`Save ${title(listing)} for comparing`}
-      onClick={() => onSave(listing)}
+      className={cn("w-10 px-0", className)}
+      aria-label={`Star ${title(listing)}`}
+      aria-pressed={listing.starred}
+      onClick={() => onStar(listing, !listing.starred)}
     >
-      <Icon name="bookmark" />
-      <span className={iconOnly ? "sr-only" : undefined}>Save</span>
+      <Icon name="star" size={listing.starred ? 18 : 16} fill={listing.starred} className="shrink-0" />
     </Button>
+  );
+}
+
+function GoneMark({ listing }: { listing: Listing }) {
+  return (
+    <span
+      className="font-bold text-warn"
+      title={`Last seen ${fmtDateTime(listing.lastSeen)}; its source no longer lists it`}
+    >
+      gone
+    </span>
   );
 }
 
@@ -98,7 +110,7 @@ function TitleLink({ listing, className }: { listing: Listing; className?: strin
   );
 }
 
-function TableRow({ listing: l, stale, onSave, layout }: RowProps & { layout: Layout }) {
+function TableRow({ listing: l, stale, onStar, layout }: RowProps & { layout: Layout }) {
   const full = layout === "full";
   return (
     <tr
@@ -124,21 +136,30 @@ function TableRow({ listing: l, stale, onSave, layout }: RowProps & { layout: La
         <VatMarker stacked show={l.pricePlusVat && l.priceEur !== null && l.sqm !== null} />
       </td>
       {full && <td className={cn(CELL, "group-hover:bg-panel-alt")}>{l.location ?? "—"}</td>}
-      <td className={cn(CELL, "whitespace-nowrap group-hover:bg-panel-alt")} title={ageTitle(l, stale)}>
-        {stale && <StaleRing />}
-        {fmtAge(l.firstSeen)}
+      <td
+        className={cn(CELL, "whitespace-nowrap group-hover:bg-panel-alt")}
+        title={l.gone ? undefined : ageTitle(l, stale)}
+      >
+        {l.gone ? (
+          <GoneMark listing={l} />
+        ) : (
+          <>
+            {stale && <StaleRing />}
+            {fmtAge(l.firstSeen)}
+          </>
+        )}
       </td>
       <td className={cn(CELL, "group-hover:bg-panel-alt")}>
         <PriceHistory history={l.history} width={full ? 80 : 72} />
       </td>
       <td className={cn(CELL, "pl-2 pr-4 text-right text-ink group-hover:bg-panel-alt")}>
-        <SaveButton listing={l} onSave={onSave} iconOnly={!full} />
+        <StarButton listing={l} onStar={onStar} />
       </td>
     </tr>
   );
 }
 
-function CardItem({ listing: l, stale, onSave }: RowProps) {
+function CardItem({ listing: l, stale, onStar }: RowProps) {
   const dim = stale ? "text-ink-dim" : "";
   return (
     <li
@@ -166,20 +187,22 @@ function CardItem({ listing: l, stale, onSave }: RowProps) {
         <div className="flex min-w-0 flex-wrap gap-x-3">
           <span>{l.rooms === null ? "—" : `${l.rooms} ${l.rooms === 1 ? "room" : "rooms"}`}</span>
           <span>{fmtSqm(l.sqm)}</span>
-          <span className="whitespace-nowrap" title={ageTitle(l, stale)}>
-            {stale && <StaleRing />}
-            {fmtAge(l.firstSeen)}
+          <span className="whitespace-nowrap" title={l.gone ? undefined : ageTitle(l, stale)}>
+            {l.gone ? (
+              <GoneMark listing={l} />
+            ) : (
+              <>
+                {stale && <StaleRing />}
+                {fmtAge(l.firstSeen)}
+              </>
+            )}
           </span>
         </div>
-        <Button
-          variant="ghost"
-          className="col-start-2 row-span-2 row-start-1 h-12 min-w-[72px] border-rule-soft text-ink"
-          aria-label={`Save ${title(l)} for comparing`}
-          onClick={() => onSave(l)}
-        >
-          <Icon name="bookmark" />
-          Save
-        </Button>
+        <StarButton
+          listing={l}
+          onStar={onStar}
+          className="col-start-2 row-span-2 row-start-1 h-12 w-12 border-rule-soft"
+        />
         <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3">
           {l.location && <span>{l.location}</span>}
           <Badge>{l.sourceId}</Badge>
@@ -209,8 +232,16 @@ const COLS: Record<"full" | "mid", number[]> = {
   mid: [0, 96, 48, 68, 108, 104, 84, 88, 60],
 };
 
-export function ListingsTable({ listings, sources, onSave, searching = false, onClear }: Props) {
+export function ListingsTable({ listings, sources, onStar, searching = false, starredOnly = false, onClear }: Props) {
   const layout = useLayout();
+  if (listings.length === 0 && starredOnly) {
+    return (
+      <div className="flex flex-col items-center gap-4 px-6 py-12">
+        <p className="m-0 text-base text-ink-dim">Nothing starred yet. Star a listing to keep it here.</p>
+        <Button onClick={onClear}>Clear search</Button>
+      </div>
+    );
+  }
   if (listings.length === 0 && searching) {
     return (
       <div className="flex flex-col items-center gap-4 px-6 py-12">
@@ -236,7 +267,7 @@ export function ListingsTable({ listings, sources, onSave, searching = false, on
       <>
         <ul className="m-0 grid list-none grid-cols-1 p-0 min-[640px]:grid-cols-2 min-[640px]:[&>li:nth-child(odd)]:border-r min-[640px]:[&>li:nth-child(odd)]:border-r-rule-soft">
           {rows.map(({ l, stale }) => (
-            <CardItem key={l.id} listing={l} stale={stale} onSave={onSave} />
+            <CardItem key={l.id} listing={l} stale={stale} onStar={onStar} />
           ))}
         </ul>
         <Key />
@@ -263,13 +294,13 @@ export function ListingsTable({ listings, sources, onSave, searching = false, on
             <th className={HEAD}>Age</th>
             <th className={HEAD}>History</th>
             <th className={cn(HEAD, "pr-4")}>
-              <span className="sr-only">Save</span>
+              <span className="sr-only">Star</span>
             </th>
           </tr>
         </thead>
         <tbody>
           {rows.map(({ l, stale }) => (
-            <TableRow key={l.id} listing={l} stale={stale} onSave={onSave} layout={layout} />
+            <TableRow key={l.id} listing={l} stale={stale} onStar={onStar} layout={layout} />
           ))}
         </tbody>
       </table>
