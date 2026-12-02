@@ -6,6 +6,11 @@ import type { Adapter, ScrapedListing } from "./types.ts";
 export const storiaAdapter: Adapter = {
   id: "storia",
   displayName: "storia.ro",
+  pageUrl(searchUrl, page) {
+    const url = new URL(searchUrl);
+    url.searchParams.set("page", String(page));
+    return url.toString();
+  },
   async scrape(searchUrl, signal) {
     const html = await fetchRenderedHtml(searchUrl, 'a[href*="/oferta/"], [data-cy="search.listing"]', signal);
     const $ = cheerio.load(html);

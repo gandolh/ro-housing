@@ -6,6 +6,9 @@ import { postRun, type ImportResult, type ImportRun, type Server } from "./post.
 
 export const EXIT = { ok: 0, problem: 1, usage: 2, server: 3, stopped: 130 } as const;
 
+export const MAX_PAGES = 10;
+export const PAGE_PAUSE_MS = 2_000;
+
 const FIRST_TIMEOUT_MS = 90_000;
 const TIMEOUT_MS = 30_000;
 const MAX_ERROR_LENGTH = 1_000;
@@ -63,6 +66,7 @@ export interface RefreshDeps {
   out: (line: string) => void;
   err: (line: string) => void;
   fetch?: typeof fetch;
+  pause?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
 type Outcome =
@@ -158,17 +162,70 @@ function toImportListing({ raw, ...fields }: ScrapedListing): ImportListing {
   return { ...fields, text: typeof raw.snippet === "string" ? raw.snippet : null, raw };
 }
 
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+interface Read {
+  rows: ScrapedListing[];
+  complete: boolean;
+}
+
+async function readSearch(
+  adapter: Adapter,
+  searchUrl: string,
+  signal: AbortSignal,
+  pause: (ms: number, signal: AbortSignal) => Promise<void>,
+): Promise<Read> {
+  const first = await adapter.scrape(searchUrl, signal);
+  if (adapter.wholeFeed === true) return { rows: first, complete: true };
+  const { pageUrl } = adapter;
+  if (pageUrl === undefined || first.length === 0) return { rows: first, complete: false };
+
+  const rows = [...first];
+  const seen = new Set(first.map((row) => row.sourceUid));
+  for (let page = 2; page <= MAX_PAGES; page++) {
+    let found: ScrapedListing[];
+    try {
+      await pause(PAGE_PAUSE_MS, signal);
+      found = await adapter.scrape(pageUrl.call(adapter, searchUrl, page), signal);
+    } catch {
+      signal.throwIfAborted();
+      return { rows, complete: false };
+    }
+    const fresh = found.filter((row) => !seen.has(row.sourceUid));
+    if (fresh.length === 0) return { rows, complete: true };
+    for (const row of fresh) {
+      seen.add(row.sourceUid);
+      rows.push(row);
+    }
+  }
+  return { rows, complete: false };
+}
+
 async function* scrapeRuns(
   jobs: readonly { entry: SourceEntry; adapter: Adapter }[],
   signal: AbortSignal,
+  pause: (ms: number, signal: AbortSignal) => Promise<void>,
 ): AsyncGenerator<ImportRun> {
   for (const { entry, adapter } of jobs) {
     signal.throwIfAborted();
     const source = { id: entry.id, displayName: adapter.displayName };
     let run: ImportRun;
     try {
-      const rows = await adapter.scrape(entry.url, signal);
-      run = { source, ok: true, complete: false, listings: rows.map(toImportListing) };
+      const { rows, complete } = await readSearch(adapter, entry.url, signal, pause);
+      run = { source, ok: true, complete, listings: rows.map(toImportListing) };
     } catch (err) {
       signal.throwIfAborted();
       run = { source, ok: false, complete: false, error: messageOf(err).slice(0, MAX_ERROR_LENGTH), listings: [] };
@@ -264,7 +321,7 @@ function plan(args: RefreshArgs, deps: RefreshDeps): Plan {
     });
     if (jobs.length === 0) throw new UsageError("sources.json lists no source.");
     names = jobs.map((job) => job.adapter.displayName);
-    runs = scrapeRuns(jobs, deps.signal);
+    runs = scrapeRuns(jobs, deps.signal, deps.pause ?? sleep);
   }
 
   return { dryRun: args.dryRun, server, runs, width: Math.max(...names.map((n) => n.length)) + 3 };

@@ -9,7 +9,7 @@ const { buildApp } = await import("../app.ts");
 const { loadConfig } = await import("../config.ts");
 const { db } = await import("../db/index.ts");
 const { ADAPTER_REGISTRY } = await import("../adapters/index.ts");
-const { EXIT, parseSources, refresh } = await import("./run.ts");
+const { EXIT, MAX_PAGES, PAGE_PAUSE_MS, parseSources, refresh } = await import("./run.ts");
 
 const TOKEN = "made-up-import-token-for-tests-1";
 const WRONG_TOKEN = "made-up-import-token-for-tests-2";
@@ -60,13 +60,15 @@ async function run(
     url?: string;
     files?: Record<string, string>;
     signal?: AbortSignal;
+    pauses?: number[];
+    registry?: Record<string, Adapter>;
   } = {},
 ): Promise<Run> {
   const out: string[] = [];
   const err: string[] = [];
   const posts: string[] = [];
   const code = await refresh(argv, {
-    registry,
+    registry: options.registry ?? registry,
     readSources: () => options.sources ?? sourcesJson("alpha"),
     readRunFile: (path) => {
       const text = options.files?.[path];
@@ -81,6 +83,9 @@ async function run(
     signal: options.signal ?? new AbortController().signal,
     out: (line) => out.push(line),
     err: (line) => err.push(line),
+    pause: async (ms) => {
+      options.pauses?.push(ms);
+    },
     fetch: (input, init) => {
       posts.push(String(input));
       return fetch(input, init);
@@ -318,5 +323,104 @@ describe("sources.json", () => {
     expect(ids).not.toContain("imobiliare");
     expect(ids).not.toContain("hitchmosher");
     expect(ids).toContain("imobiliare-feed");
+  });
+});
+
+describe("reading every page of a search", () => {
+  const pageOf = (page: number, ...uids: string[]) => uids.map((uid) => listing(`${uid}-${page}`));
+
+  function paged(id: string, scrape: Adapter["scrape"]): Adapter & { scrape: Mock<Adapter["scrape"]> } {
+    return { ...fake(id, scrape), pageUrl: (url, n) => `${url}?page=${n}` };
+  }
+
+  async function dry(adapter: Adapter, pauses: number[] = []) {
+    const r = await run(["--dry-run"], {
+      sources: sourcesJson(adapter.id),
+      pauses,
+      signal: new AbortController().signal,
+      registry: { [adapter.id]: adapter },
+    });
+    const line = JSON.parse(r.out[0] ?? "{}") as {
+      ok: boolean;
+      complete: boolean;
+      error?: string;
+      listings: unknown[];
+    };
+    return { line, r };
+  }
+
+  it("is complete when a page past the end adds nothing new, and pauses between pages", async () => {
+    const adapter = paged("pg", async (url) => {
+      if (url.endsWith("?page=2")) return pageOf(2, "x", "y");
+      if (url.endsWith("?page=3")) return pageOf(2, "x", "y");
+      return pageOf(1, "x", "y");
+    });
+    const pauses: number[] = [];
+    const { line } = await dry(adapter, pauses);
+    expect(line).toMatchObject({ ok: true, complete: true });
+    expect(line.listings).toHaveLength(4);
+    expect(adapter.scrape.mock.calls.map((c) => c[0])).toEqual([
+      "https://pg.example/search",
+      "https://pg.example/search?page=2",
+      "https://pg.example/search?page=3",
+    ]);
+    expect(pauses).toEqual([PAGE_PAUSE_MS, PAGE_PAUSE_MS]);
+  });
+
+  it("stops at the page cap and is incomplete", async () => {
+    const adapter = paged("cap", async (url) => pageOf(Number(new URL(url).searchParams.get("page") ?? 1), "a"));
+    const { line } = await dry(adapter);
+    expect(line).toMatchObject({ ok: true, complete: false });
+    expect(line.listings).toHaveLength(MAX_PAGES);
+    expect(adapter.scrape).toHaveBeenCalledTimes(MAX_PAGES);
+  });
+
+  it("is incomplete with no pageUrl, and reads one page", async () => {
+    const adapter = fake("single", async () => pageOf(1, "s"));
+    const { line } = await dry(adapter);
+    expect(line).toMatchObject({ ok: true, complete: false });
+    expect(adapter.scrape).toHaveBeenCalledTimes(1);
+  });
+
+  it("is incomplete when page 1 is empty, without asking for page 2", async () => {
+    const adapter = paged("none", async () => []);
+    const { line } = await dry(adapter);
+    expect(line).toMatchObject({ ok: true, complete: false, listings: [] });
+    expect(adapter.scrape).toHaveBeenCalledTimes(1);
+  });
+
+  it("is complete for the whole RSS feed from one document", async () => {
+    const adapter = { ...fake("feed", async () => pageOf(1, "f")), wholeFeed: true };
+    const { line } = await dry(adapter);
+    expect(line).toMatchObject({ ok: true, complete: true });
+    expect(adapter.scrape).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails the source when page 1 throws", async () => {
+    const adapter = paged("boom", async () => {
+      throw new Error("HTTP 500");
+    });
+    const { line } = await dry(adapter);
+    expect(line).toMatchObject({ ok: false, complete: false, error: "HTTP 500", listings: [] });
+  });
+
+  it("keeps pages 1 and 2 as ok and incomplete when page 3 throws", async () => {
+    const adapter = paged("late", async (url) => {
+      const page = Number(new URL(url).searchParams.get("page") ?? 1);
+      if (page === 3) throw new Error("HTTP 404");
+      return pageOf(page, "l");
+    });
+    const { line } = await dry(adapter);
+    expect(line).toMatchObject({ ok: true, complete: false });
+    expect(line.listings).toHaveLength(2);
+  });
+
+  it("gives storia a ?page=N address and leaves the RSS source whole", () => {
+    const storia = ADAPTER_REGISTRY.storia;
+    expect(storia?.pageUrl?.("https://www.example.com/ro/rezultate/vanzare/apartament/timis/timisoara", 3)).toBe(
+      "https://www.example.com/ro/rezultate/vanzare/apartament/timis/timisoara?page=3",
+    );
+    expect(storia?.pageUrl?.("https://www.example.com/x?page=2&a=1", 4)).toBe("https://www.example.com/x?page=4&a=1");
+    expect(ADAPTER_REGISTRY["imobiliare-feed"]?.wholeFeed).toBe(true);
   });
 });

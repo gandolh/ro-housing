@@ -14,5 +14,7 @@ export interface Adapter {
   id: string;
   displayName: string;
   defaultSearchUrl?: string;
+  wholeFeed?: boolean;
+  pageUrl?(searchUrl: string, page: number): string;
   scrape(searchUrl: string, signal?: AbortSignal): Promise<ScrapedListing[]>;
 }

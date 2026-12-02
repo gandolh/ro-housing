@@ -42,6 +42,7 @@ export const imobiliareFeedAdapter: Adapter = {
   id: "imobiliare-feed",
   displayName: "imobiliare.ro (RSS)",
   defaultSearchUrl: FEED_URL,
+  wholeFeed: true,
   async scrape(searchUrl, signal) {
     if (searchUrl.trim() !== FEED_URL) {
       throw new Error(`this source only reads ${FEED_URL}`);
