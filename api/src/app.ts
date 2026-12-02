@@ -39,6 +39,7 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
     publicOrigin: config.publicOrigin,
     ward: config.ward,
     trustedProxies: config.trustedProxies,
+    importToken: config.importToken,
   });
 
   await app.register(healthRoutes);

@@ -12,6 +12,7 @@ export const WARD_CALLBACK_PATH = `${API_PREFIX}${AUTH_ROUTE_PREFIX}/ward/callba
 export const SESSION_COOKIE = "ro_housing_session";
 export const DEFAULT_PUBLIC_ORIGIN = "http://127.0.0.1:5173";
 export const DEFAULT_PORT = 3000;
+export const IMPORT_ROUTE = "/api/import";
 const MIN_IMPORT_TOKEN_LENGTH = 32;
 
 export interface Config {
