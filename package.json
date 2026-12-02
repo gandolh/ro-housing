@@ -15,6 +15,7 @@
     "format:check": "prettier --check . --cache --cache-location node_modules/.cache/prettier-check/.prettier-cache",
     "check": "node scripts/check.mjs typecheck lint format:check check:conventions test",
     "check:fast": "npm run check:fast --prefix api && npm run check:fast --prefix web && node scripts/check-fast.mjs",
+    "refresh": "npm run -s refresh --prefix api --",
     "check:conventions": "npm run knip --prefix api && npm run knip --prefix web && depcruise api/src web/src --cache node_modules/.cache/dependency-cruiser && node vendor/house-style/bin/check-base-ui.mjs && node vendor/house-style/bin/check-structure.mjs",
     "house-style:sync": "node vendor/house-style/bin/sync.mjs",
     "test:e2e": "playwright test"

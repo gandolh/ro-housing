@@ -11,7 +11,7 @@ const TIMEOUT_MS = 30_000;
 const MAX_ERROR_LENGTH = 1_000;
 const EMPTY_NOTE = "0 listings: the search URL or the page may have changed";
 
-export const USAGE = [
+const USAGE = [
   "usage: npm run refresh [-- [--source <id>] [--dry-run | --from <file>]]",
   "  --source <id>   run one source of api/src/scrape/sources.json",
   "  --dry-run       scrape and print each source's run as JSON lines; import nothing",

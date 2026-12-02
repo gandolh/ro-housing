@@ -132,7 +132,7 @@ export interface RefreshConfig {
   settingsFile: string;
 }
 
-export function refreshSettingsFile(env: NodeJS.ProcessEnv = process.env): string {
+function refreshSettingsFile(env: NodeJS.ProcessEnv = process.env): string {
   return join(set(env.HOME) ?? homedir(), ".config", "ro-housing", "env");
 }
 

@@ -8,7 +8,8 @@ process.env.RO_HOUSING_DB = ":memory:";
 const { buildApp } = await import("../app.ts");
 const { loadConfig } = await import("../config.ts");
 const { db } = await import("../db/index.ts");
-const { EXIT, refresh } = await import("./run.ts");
+const { ADAPTER_REGISTRY } = await import("../adapters/index.ts");
+const { EXIT, parseSources, refresh } = await import("./run.ts");
 
 const TOKEN = "made-up-import-token-for-tests-1";
 const WRONG_TOKEN = "made-up-import-token-for-tests-2";
@@ -305,5 +306,17 @@ describe("npm run refresh against the import route", () => {
     expect(r.posts).toEqual([]);
     expect(registry.gamma.scrape).not.toHaveBeenCalled();
     expect(r.err[0]).toMatch(/^Stopped/);
+  });
+});
+
+describe("sources.json", () => {
+  it("names registered adapters with http or https search URLs, and leaves out imobiliare's search and hitchmosher", () => {
+    const text = readFileSync(new URL("./sources.json", import.meta.url), "utf8");
+    const sources = parseSources(text, ADAPTER_REGISTRY);
+    expect(sources.length).toBeGreaterThan(0);
+    const ids = sources.map((s) => s.id);
+    expect(ids).not.toContain("imobiliare");
+    expect(ids).not.toContain("hitchmosher");
+    expect(ids).toContain("imobiliare-feed");
   });
 });
