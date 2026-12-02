@@ -44,7 +44,7 @@ point at. Each row below keeps its place, with where it went:
 | `web/src/pages/SavedPage.tsx:411` | `Clear` (button on "Already saved on ...") | `Dismiss` (Ward's error already uses it, `LoginPage.tsx:120`) | 11 |
 | `web/src/components/FillGaps.tsx:51` | `The model couldn't fill the gaps: ${job.error ?? "no reason given"}` | `The model couldn't fill the gaps. ${reason}`, where `reason` is `job.error` with its first letter capitalised, as `apiErrorMessage` does in `web/src/api.ts:116`, or `No reason given.` | 14 |
 | `web/src/components/FillGaps.tsx:53` | `Fill the gaps was cancelled: ${job.error ?? "no reason given"}` | `Fill the gaps was cancelled. ${reason}` | 14 |
-| `web/src/components/VatMarker.tsx:4` | `Before VAT (TVA): the page gives this price without it` | `Before VAT (TVA). The page gives this price without it` | 14 |
+| `web/src/components/VatMarker.tsx:4` | `Before VAT (TVA): the page gives this price without it` | `Before VAT (TVA). The page gives this price without it` | 14 (done, brief 40) |
 
 ### Sources (going with brief 43)
 
