@@ -33,7 +33,6 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8809 \
     RO_HOUSING_DB=/data/ro-housing.db \
-    RO_HOUSING_ISSUES_DIR=/data/issues \
     CHROMIUM_DISABLE_DEV_SHM=1 \
     MALLOC_ARENA_MAX=2
 VOLUME /data

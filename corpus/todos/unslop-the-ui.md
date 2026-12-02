@@ -21,14 +21,6 @@ point at. Each row below keeps its place, with where it went:
 
 ## The words
 
-### Report an issue (going with brief 42)
-
-| File and line | Today | Proposed | Pattern |
-|---|---|---|---|
-| `web/src/components/ReportIssueButton.tsx:70` | `Report (${counter} — full)` | `Report (${counter}, full)` | 13 |
-| `web/src/components/ReportIssueButton.tsx:42` | `Please write something first.` | `Write something first.` | 23 |
-| `web/src/components/ReportIssueButton.tsx:104` | `Saved. Thanks.` | `Saved.` | 22 |
-
 ### Sign-in screen (the `shortlist` row folded into brief 45)
 
 | File and line | Today | Proposed | Pattern |

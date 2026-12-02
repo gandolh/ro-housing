@@ -26,4 +26,4 @@ and went on; nothing here blocks anything.
   "Every hop of a fetch is checked").
 - **What the built container was not asked to do:** nothing to decide; the first deploys showed no gap.
 - **imobiliare.ro's search on a fresh database:** starts unticked since brief 34 (2026-11-28).
-- **The Report button on the VPS:** hidden there since brief 33 (2026-11-28); reports work on a local run.
+- **The Report button:** dropped in brief 42 (2026-12-02); reports already on the box stay.

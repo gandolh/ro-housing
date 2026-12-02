@@ -34,7 +34,7 @@ another account is another `npm run seed`. "Sign in with Ward" shows on the logi
 `WARD_OIDC_*` settings are set, which Ward's local seed writes ([owner-setup.md](owner-setup.md),
 "Local development").
 
-When an update adds a column (the first, `price_plus_vat`, came on 2026-10-27), the API adds it to an existing `data/ro-housing.db` on its next start; there is nothing to run by hand. The accounts and sessions live in the same file, in ward-auth's own `auth_*` tables. On its first start (or the seed's) the API creates `data/ro-housing.db`, with the ten sources from the scraper registry (nine search sites and imobiliare.ro's RSS feed), and an empty `issues/` folder at the repo root for the Report button. Both are gitignored. To start over, stop the API and delete `data/ro-housing.db*`.
+When an update adds a column (the first, `price_plus_vat`, came on 2026-10-27), the API adds it to an existing `data/ro-housing.db` on its next start; there is nothing to run by hand. The accounts and sessions live in the same file, in ward-auth's own `auth_*` tables. On its first start (or the seed's) the API creates `data/ro-housing.db`, with the ten sources from the scraper registry (nine search sites and imobiliare.ro's RSS feed). It is gitignored. To start over, stop the API and delete `data/ro-housing.db*`.
 
 ## Settings
 
@@ -49,7 +49,6 @@ bad value stops the start with a message naming it.
 | `PUBLIC_ORIGIN` | `http://127.0.0.1:5173` | The app's origin as the browser sees it. Sign-in refuses a POST from any other origin; Vite's proxy turns `http://localhost:5173` into this one, so both names work |
 | `WEB_ORIGINS` | `http://127.0.0.1:5173,http://localhost:5173` | More origins besides `PUBLIC_ORIGIN`. A request whose `Origin` header names any other site gets 403, so other pages open in the browser cannot use the API |
 | `RO_HOUSING_DB` | `data/ro-housing.db` | The SQLite file (relative paths are from the repo root) |
-| `RO_HOUSING_ISSUES_DIR` | `issues/` | Where the Report button writes its files |
 | `AUTH_TRUSTED_PROXIES` | empty | Peers whose `X-Forwarded-For` the login lockout believes; only behind a proxy |
 | `WARD_OIDC_ISSUER`, `WARD_OIDC_CLIENT_ID`, `WARD_OIDC_CLIENT_KEY`, `WARD_OIDC_REDIRECT_URI`, `WARD_OIDC_POST_LOGOUT_REDIRECT_URI` | empty | "Sign in with Ward". All or none; the redirect URI must end in `/ro-housing-api/auth/ward/callback`. The key is a secret |
 | `SEED_USERNAME`, `SEED_PASSWORD` | empty | Read by `npm run seed` only; it asks for what is missing |

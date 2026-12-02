@@ -71,9 +71,9 @@ Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop
   ([16](../briefs/done/16-imobiliare-rss-feed.md)). Since 2026-11-28 a fresh database starts with
   the feed ticked and imobiliare.ro's search page, which answers 403, unticked
   ([34](../briefs/done/34-imobiliare-search-starts-unticked.md)).
-- **The Report button** (2026-11-28). A local-run feature: the container sets
-  `RO_HOUSING_DISABLE_ISSUES=1`, the issue routes answer 404 and the web app hides the button
-  ([33](../briefs/done/33-the-report-button-is-hidden-on-the-vps.md), [docs/issues.md](../../docs/issues.md)).
+- **The Report button** (2026-12-02). Dropped: the button, the issue routes, the two settings and
+  `docs/issues.md` are gone; reports already on the box stay
+  ([42](../briefs/done/42-the-report-button-goes.md)).
 - **hitchmosher.ro** (2026-11-04). Off by the owner's choice; its default search URL is stale
   ([13](../briefs/done/13-hitchmosher-stale-search-url-note.md), [docs/adapters.md](../../docs/adapters.md)).
 - **Research** (2026-11-04). [01](../briefs/done/01-research-firecrawl-and-ollama.md) closed: no

@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { ReportIssueButton } from "./components/ReportIssueButton.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./components/ui/Tabs.tsx";
 import { ListingsPage } from "./pages/ListingsPage.tsx";
@@ -20,7 +19,6 @@ export function App({ account }: { account?: ReactNode } = {}) {
       <header className="sticky top-0 z-header border-b border-rule bg-panel">
         <div className="mx-auto flex h-12 w-full max-w-[1168px] items-center gap-2 px-6 max-[820px]:gap-1.5 max-[820px]:px-4">
           <span className="mr-auto text-xl font-bold uppercase tracking-tight max-[820px]:text-lg">ro-housing</span>
-          <ReportIssueButton />
           {account}
         </div>
       </header>

@@ -20,7 +20,7 @@ prefix to one container on loopback.
 | Web app | `cd web && npm ci && npm run build` gives `web/dist/`, built for `/ro-housing/` (`RO_HOUSING_BASE` moves it; leave it unset) |
 | Route: the app | `/ro-housing/*` serves `web/dist/`; any path under it that isn't a file answers `/ro-housing/index.html` (the login and account pages are addresses: `/ro-housing/login`, `/ro-housing/account`); `/ro-housing` redirects to `/ro-housing/` |
 | Route: the API | `/ro-housing-api/*` goes to `127.0.0.1:8809` with the prefix stripped (Caddy's `handle_path`). Keep the browser's `Host` header (Caddy's default): the API's Host check allows `PUBLIC_ORIGIN`'s host and refuses others |
-| Volume | A host data directory bind-mounted at `/data` (`RO_HOUSING_DATA_DIR` in the compose file). It holds `ro-housing.db` (with its `-wal` and `-shm` files: listings, saved flats, accounts, sessions) and `issues/` (the Report button's files). Back up the directory, not the file alone |
+| Volume | A host data directory bind-mounted at `/data` (`RO_HOUSING_DATA_DIR` in the compose file). It holds `ro-housing.db` (with its `-wal` and `-shm` files: listings, saved flats, accounts, sessions) (reports from the retired Report button may still sit in `issues/` there; nothing reads or deletes them). Back up the directory, not the file alone |
 | Health check | `GET /api/health` answers `{"ok":true}` with no session: `curl -s http://127.0.0.1:8809/api/health` on the box, or `<production origin>/ro-housing-api/api/health`. The image has its own `HEALTHCHECK` (Node's `fetch`; the slim image has no `wget` or `curl`) |
 | Caps | `cpus: 1.0`, `mem_limit: 1g`, `memswap_limit: 1g`, `pids_limit: 256`, `init: true`, `restart: unless-stopped`. Already in the compose file; see [Caps](#caps) |
 | Outbound network | HTTPS to the listing sites, to Ward's issuer and to Wicket. Nothing listens but 8809 |
@@ -53,7 +53,7 @@ before, with no "Fill the gaps" button. Without `RO_HOUSING_IMPORT_TOKEN` it run
 route; a value under 32 characters stops the start. That token is ro-housing's only one for a client
 other than the browser, and it opens `POST /api/import` alone. The image sets the rest itself, and the
 compose file's `environment:` pins them so an `.env` can't move them: `HOST=0.0.0.0`,
-`PORT=8809`, `RO_HOUSING_DB=/data/ro-housing.db`, `RO_HOUSING_ISSUES_DIR=/data/issues`,
+`PORT=8809`, `RO_HOUSING_DB=/data/ro-housing.db`, 
 `CHROMIUM_DISABLE_DEV_SHM=1`, `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`. `WEB_ORIGINS` stays
 unset: `PUBLIC_ORIGIN` is always allowed.
 

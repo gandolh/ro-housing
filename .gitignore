@@ -148,8 +148,6 @@ data/*.db-journal
 data/*.db-wal
 data/*.db-shm
 
-# User-reported issues (consumed by Claude, deleted after fix)
-/issues/
 .claude/*
 !.claude/rules/
 .agents

@@ -49,7 +49,7 @@ describe("refuseOtherOrigins", () => {
     refuseOtherOrigins(app, new Set(DEFAULT_WEB_ORIGINS));
     await app.register(async (routes: FastifyInstance) => {
       routes.get("/api/saved", async () => [{ notes: "private" }]);
-      routes.post("/api/issues", async () => ({ id: "written" }));
+      routes.post("/api/notes", async () => ({ id: "written" }));
     });
     await app.ready();
   });
@@ -69,7 +69,7 @@ describe("refuseOtherOrigins", () => {
 
     const post = await app.inject({
       method: "POST",
-      url: "/api/issues",
+      url: "/api/notes",
       headers: {
         origin: "https://evil.example",
         "content-type": "application/x-www-form-urlencoded",
@@ -82,7 +82,7 @@ describe("refuseOtherOrigins", () => {
   it("answers 403 to a preflight from another website and sends no CORS headers", async () => {
     const res = await app.inject({
       method: "OPTIONS",
-      url: "/api/issues",
+      url: "/api/notes",
       headers: {
         origin: "https://evil.example",
         "access-control-request-method": "POST",
@@ -106,7 +106,7 @@ describe("refuseOtherOrigins", () => {
   it("serves the app’s own origin, as the Vite proxy passes it on", async () => {
     const res = await app.inject({
       method: "POST",
-      url: "/api/issues",
+      url: "/api/notes",
       headers: { origin: "http://127.0.0.1:5173", "content-type": "application/json" },
       payload: { body: "real feedback" },
     });

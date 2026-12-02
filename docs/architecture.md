@@ -5,7 +5,7 @@
 ```
 ro-housing/
   api/             Fastify backend. /api/sources, /api/listings, /api/refresh, /api/import, /api/saved,
-                   /api/issues, /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
+                   /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
                    src/scrape/ is `npm run refresh`, which runs on the owner's computer and never ships.
   web/             React + Vite frontend at /ro-housing/. Talks to the API at /ro-housing-api.
   infrastructure/  The container for the VPS: Dockerfile and docker-compose.yml.
@@ -219,11 +219,11 @@ Each of these is a category of complexity the user explicitly opted out of in sc
 ## What lives where
 
 - `api/src/server.ts` — the process: loads `.env` (`loadEnvFile()` in `config.ts`), imports the app after it, reads the settings, builds the app, listens, and closes with `close-with-grace` (the app, then the browser). In development tsx runs it as TypeScript; `npm run build` compiles `src/` to `api/dist/` with `tsc -p tsconfig.build.json` (tests, `testing/`, `scrape/` and fixtures left out, `db/schema.sql` copied), and the container runs `node dist/server.js`. Only this file listens.
-- `api/src/config.ts` — the one reader of the environment: `loadConfig()` names every bad variable, and `databasePath()`, `issuesDir()`, `loadSeedConfig()` and `loadEnvFile()` sit beside it, with `loadRefreshConfig()` and `invocationDir()` for `npm run refresh`.
+- `api/src/config.ts` — the one reader of the environment: `loadConfig()` names every bad variable, and `databasePath()`, `loadSeedConfig()` and `loadEnvFile()` sit beside it, with `loadRefreshConfig()` and `invocationDir()` for `npm run refresh`.
 - `api/src/app.ts` — `buildApp(config, { wicket, server })`: the zod compilers, the plugins in order (errors, Host, Origin, sign-in), then the features. It never listens.
 - `api/src/plugins/` — what every route inherits, each in `fastify-plugin`: `errors.ts` (the one error handler, `{ error: string }`), `host-guard.ts` (DNS rebinding) and `origin-guard.ts` (other websites; there is no CORS), `auth.ts` (the vendored ward-auth plugin) and `accounts.ts` (the accounts on the app's database, which `seed.ts` also uses).
 - `api/src/seed.ts` — the script that makes a local account.
-- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources`, `listings`, `issues`, `refresh`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks) and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
+- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources`, `listings`, `refresh`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks) and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
 - `api/vendor/ward/`, `web/vendor/ward/` — the vendored ward-auth library (a generated copy; upgrade it with the wzd_auth repo's vendoring script, never by hand).
 - `api/src/db/` — schema, connection (opened when the module loads), `migrate.ts` (columns added after the first release). No ORM.
 - `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`, then a line in `scrape/sources.json`. Not a feature: `db/` seeds the sources from its registry, and both the server's `refresh` and `npm run refresh` run it.
@@ -232,5 +232,5 @@ Each of these is a category of complexity the user explicitly opted out of in sc
 - `api/src/testing/test-app.ts` — a bare Fastify with the compilers and the error handler, for testing a feature alone.
 - `web/src/pages/` — `ListingsPage` (the unified table), `SavedPage` (add by link, the draft, the saved table, the edit dialog) and `SourcesPage` (per-source URL + enable toggle).
 - `web/src/lib/` — `format.ts` (price, m², €/m², floor formatting shared by both tables), `apartment.ts` (form strings ↔ saved record, floor input "P"/"D").
-- `web/src/components/` — `ListingsTable`, `PriceHistory` (inline-SVG sparkline), `ApartmentForm` (the draft and edit form), `SavedTable`, `ReportIssueButton`, `ApiErrorNotice` (the alert with Retry that a page shows in place of its list when the API fails, worded by `apiErrorMessage` in `api.ts`), `AccountButton` (the user's name in the header and the account dialog).
+- `web/src/components/` — `ListingsTable`, `PriceHistory` (inline-SVG sparkline), `ApartmentForm` (the draft and edit form), `SavedTable`, `ApiErrorNotice` (the alert with Retry that a page shows in place of its list when the API fails, worded by `apiErrorMessage` in `api.ts`), `AccountButton` (the user's name in the header and the account dialog).
 - `web/src/` sign-in — `base.ts` (`API_BASE`, the app's base path), `auth.ts` (sets up the vendored hooks; a 401 asks again), `route.ts` (the three addresses), `AuthGate.tsx`, `LoginPage.tsx`, `messages.ts` (the hooks' error codes in words).

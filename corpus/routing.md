@@ -4,7 +4,7 @@
 **Implement skill:** plan-split-dispatch, or inline for a one- or two-file brief
 **Review skill:** a general-purpose agent over the diff, plus `npm test` in `api/` and `web/`
 **PR skill:** propose git commands
-**Issue tracker:** none. The owner's feedback channel is `issues/`, see [docs/issues.md](../docs/issues.md)
+**Issue tracker:** none. The owner files work as briefs
 **Code host:** GitHub, `<owner>/ro-housing`
 
 ## Intent routing

@@ -37,8 +37,7 @@ corpus/
   the briefs filed that day start at 13, after the old 12, so no number means two briefs.
 - Code comments don't cite brief numbers ("brief 05", "(brief 12)"). Say what the code does and
   why; the history belongs in `log.md`.
-- The issues/ folder (see [docs/issues.md](../docs/issues.md)) stays the owner's feedback channel;
-  briefs are the specs work is built from.
+- Briefs are the specs work is built from.
 - Absolute dates only. Commit corpus changes only when the owner asks.
 
 A routing table, a lint script and `todos/` were added on 2026-10-31. Wiki pages beyond `status.md` can be

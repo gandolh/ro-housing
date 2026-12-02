@@ -1,12 +1,7 @@
 import type { FastifyInstance } from "fastify";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const issues = mkdtempSync(join(tmpdir(), "ro-housing-app-test-"));
 process.env.RO_HOUSING_DB = ":memory:";
-process.env.RO_HOUSING_ISSUES_DIR = issues;
 
 const { buildApp } = await import("./app.ts");
 const { loadConfig } = await import("./config.ts");
@@ -25,7 +20,6 @@ describe("the API behind sign-in", () => {
   });
   afterAll(async () => {
     await app.close();
-    rmSync(issues, { recursive: true, force: true });
   });
 
   it("answers the health check with no session, with or without the prefix", async () => {
@@ -42,7 +36,6 @@ describe("the API behind sign-in", () => {
       ["GET", "/api/sources"],
       ["GET", "/api/saved"],
       ["POST", "/api/refresh"],
-      ["GET", "/ro-housing-api/api/issues"],
     ] as const) {
       const res = await app.inject({ method, url });
       expect(res.statusCode, `${method} ${url}`).toBe(401);
@@ -145,36 +138,5 @@ describe("the API behind sign-in", () => {
       payload: { username: "owner", password: "not the passphrase" },
     });
     expect(res.statusCode).toBe(401);
-  });
-});
-
-describe("the API with the Report button turned off", () => {
-  let app: FastifyInstance;
-
-  beforeAll(async () => {
-    app = await buildApp(loadConfig({ PUBLIC_ORIGIN: PUBLIC, HOST: "0.0.0.0", RO_HOUSING_DISABLE_ISSUES: "1" }));
-  });
-  afterAll(async () => {
-    await app.close();
-  });
-
-  it("answers 404 on both issue routes for a signed-in session", async () => {
-    const login = await app.inject({
-      method: "POST",
-      url: "/ro-housing-api/auth/login",
-      headers: { origin: PUBLIC, host: "example.com" },
-      payload: { username: "owner", password: "a long test passphrase" },
-    });
-    expect(login.statusCode).toBe(200);
-    const cookie = String(login.headers["set-cookie"]).split(";")[0]!;
-    const status = await app.inject({ url: "/ro-housing-api/api/issues", headers: { cookie, host: "example.com" } });
-    expect(status.statusCode).toBe(404);
-    const post = await app.inject({
-      method: "POST",
-      url: "/ro-housing-api/api/issues",
-      headers: { cookie, origin: PUBLIC, host: "example.com" },
-      payload: { body: "a report" },
-    });
-    expect(post.statusCode).toBe(404);
   });
 });

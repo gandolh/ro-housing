@@ -9,7 +9,7 @@ const { openAccounts, seedUser } = await import("../../plugins/accounts.ts");
 
 const PUBLIC = "https://example.com";
 const TOKEN = "made-up-import-token-for-tests-1";
-const CONFIG = { PUBLIC_ORIGIN: PUBLIC, HOST: "0.0.0.0", RO_HOUSING_DISABLE_ISSUES: "1" };
+const CONFIG = { PUBLIC_ORIGIN: PUBLIC, HOST: "0.0.0.0" };
 const IMPORT_URL = "/ro-housing-api/api/import";
 
 interface Row {

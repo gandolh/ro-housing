@@ -1,5 +1,5 @@
 import closeWithGrace from "close-with-grace";
-import { ConfigError, databasePath, issuesDir, loadConfig, loadEnvFile, type Config } from "./config.ts";
+import { ConfigError, databasePath, loadConfig, loadEnvFile, type Config } from "./config.ts";
 
 loadEnvFile();
 const { buildApp } = await import("./app.ts");
@@ -23,7 +23,7 @@ const app = await buildApp(config, {
   },
 });
 configureBrowser({ disableDevShm: config.chromiumDisableDevShm });
-app.log.info(`database: ${databasePath()}; issues: ${issuesDir()}; public origin: ${config.publicOrigin}`);
+app.log.info(`database: ${databasePath()}; public origin: ${config.publicOrigin}`);
 app.log.info(
   config.ward ? "Sign in with Ward is on" : "WARD_OIDC_ISSUER is not set: local accounts only, no Sign in with Ward",
 );

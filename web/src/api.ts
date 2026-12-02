@@ -197,11 +197,4 @@ export const api = {
     const res = await apiFetch(`/api/saved/${id}`, { method: "DELETE" });
     if (!res.ok) await jsonOrApiError<never>(res);
   },
-  getIssuesStatus: () => apiFetch("/api/issues").then(jsonOrApiError<{ count: number; max: number }>),
-  submitIssue: (body: string) =>
-    apiFetch("/api/issues", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body }),
-    }).then(jsonOrApiError<{ id: string; count: number; max: number }>),
 };

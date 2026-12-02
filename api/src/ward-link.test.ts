@@ -1,13 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const issues = mkdtempSync(join(tmpdir(), "ro-housing-ward-link-test-"));
 process.env.RO_HOUSING_DB = ":memory:";
-process.env.RO_HOUSING_ISSUES_DIR = issues;
 
 const { buildApp } = await import("./app.ts");
 const { loadConfig } = await import("./config.ts");
@@ -80,7 +75,6 @@ describe("linking Ward asks for the password", () => {
   });
   afterAll(async () => {
     await app.close();
-    rmSync(issues, { recursive: true, force: true });
   });
 
   it("refuses a link with no session", async () => {

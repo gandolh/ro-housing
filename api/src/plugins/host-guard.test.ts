@@ -69,7 +69,7 @@ async function appWith(allowed: ReadonlySet<string>): Promise<FastifyInstance> {
   refuseOtherHosts(app, allowed);
   await app.register(async (routes: FastifyInstance) => {
     routes.get("/api/saved", async () => [{ notes: "private" }]);
-    routes.post("/api/issues", async () => ({ id: "written" }));
+    routes.post("/api/notes", async () => ({ id: "written" }));
   });
   await app.ready();
   return app;
@@ -95,7 +95,7 @@ describe("refuseOtherHosts", () => {
 
     const post = await app.inject({
       method: "POST",
-      url: "/api/issues",
+      url: "/api/notes",
       headers: { host: "evil.example:3000", "content-type": "application/json" },
       payload: { body: "planted" },
     });
@@ -121,7 +121,7 @@ describe("refuseOtherHosts", () => {
     app = await appWith(allowedHostnames("192.168.1.20"));
     const lan = await app.inject({
       method: "POST",
-      url: "/api/issues",
+      url: "/api/notes",
       headers: { host: "192.168.1.20:3000", "content-type": "application/json" },
       payload: { body: "from the phone" },
     });

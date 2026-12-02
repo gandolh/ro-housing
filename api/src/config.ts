@@ -23,7 +23,6 @@ export interface Config {
   port: number;
   webOrigins: string | undefined;
   chromiumDisableDevShm: boolean;
-  issuesDisabled: boolean;
   publicOrigin: string;
   ward: WardClientOptions | undefined;
   trustedProxies: string[];
@@ -90,7 +89,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port,
     webOrigins: set(env.WEB_ORIGINS),
     chromiumDisableDevShm: env.CHROMIUM_DISABLE_DEV_SHM === "1",
-    issuesDisabled: env.RO_HOUSING_DISABLE_ISSUES === "1",
     publicOrigin,
     ward,
     trustedProxies: (env.AUTH_TRUSTED_PROXIES ?? "")
@@ -111,10 +109,6 @@ function pathFrom(value: string | undefined, fallback: string): string {
 
 export function databasePath(env: NodeJS.ProcessEnv = process.env): string {
   return pathFrom(env.RO_HOUSING_DB, join(REPO_ROOT, "data", "ro-housing.db"));
-}
-
-export function issuesDir(env: NodeJS.ProcessEnv = process.env): string {
-  return pathFrom(env.RO_HOUSING_ISSUES_DIR, join(REPO_ROOT, "issues"));
 }
 
 export function loadSeedConfig(env: NodeJS.ProcessEnv = process.env): {

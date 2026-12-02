@@ -1,6 +1,6 @@
 import { serializerCompiler, validatorCompiler } from "@fastify/type-provider-zod";
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
-import { issuesDir, type Config } from "./config.ts";
+import type { Config } from "./config.ts";
 import { stripApiPrefix } from "./lib/api-prefix.ts";
 import type { WicketClient } from "./lib/wicket.ts";
 import { auth } from "./plugins/auth.ts";
@@ -10,7 +10,6 @@ import { originGuard, webOrigins } from "./plugins/origin-guard.ts";
 import { shutdown } from "./plugins/shutdown.ts";
 import { healthRoutes } from "./features/health/index.ts";
 import { importRoutes } from "./features/import/index.ts";
-import { issuesRoutes } from "./features/issues/index.ts";
 import { listingsRoutes } from "./features/listings/index.ts";
 import { refreshRoutes } from "./features/refresh/index.ts";
 import { fillRoutes, savedRoutes } from "./features/saved/index.ts";
@@ -48,7 +47,6 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
   await app.register(listingsRoutes);
   await app.register(refreshRoutes);
   if (config.importToken) await app.register(importRoutes, { token: config.importToken });
-  if (!config.issuesDisabled) await app.register(issuesRoutes, { dir: issuesDir() });
   await app.register(savedRoutes, { fillable: options.wicket !== undefined });
   if (options.wicket) await app.register(fillRoutes, { wicket: options.wicket });
   return app;

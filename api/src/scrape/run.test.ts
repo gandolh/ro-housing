@@ -117,7 +117,7 @@ async function closedPort(): Promise<number> {
 }
 
 beforeAll(async () => {
-  app = await buildApp(loadConfig({ RO_HOUSING_IMPORT_TOKEN: TOKEN, RO_HOUSING_DISABLE_ISSUES: "1" }));
+  app = await buildApp(loadConfig({ RO_HOUSING_IMPORT_TOKEN: TOKEN }));
   apiUrl = await app.listen({ port: 0, host: "127.0.0.1" });
 });
 afterAll(async () => {

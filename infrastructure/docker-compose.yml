@@ -15,8 +15,6 @@ services:
       HOST: 0.0.0.0
       PORT: "${RO_HOUSING_PORT:-8809}"
       RO_HOUSING_DB: /data/ro-housing.db
-      RO_HOUSING_ISSUES_DIR: /data/issues
-      RO_HOUSING_DISABLE_ISSUES: "1"
     volumes:
       - ${RO_HOUSING_DATA_DIR:-../data}:/data
     cpus: 1.0

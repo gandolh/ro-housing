@@ -8,7 +8,6 @@ import {
   DEFAULT_REFRESH_URL,
   ENV_FILE,
   invocationDir,
-  issuesDir,
   loadConfig,
   loadEnvFile,
   loadRefreshConfig,
@@ -30,7 +29,6 @@ describe("loadConfig", () => {
       port: 3000,
       webOrigins: undefined,
       chromiumDisableDevShm: false,
-      issuesDisabled: false,
       publicOrigin: "http://127.0.0.1:5173",
       ward: undefined,
       trustedProxies: [],
@@ -58,13 +56,6 @@ describe("loadConfig", () => {
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as Error).message).toMatch(/RO_HOUSING_IMPORT_TOKEN/);
     expect((error as Error).message).not.toContain(short);
-  });
-
-  it("turns the Report button's routes off only with RO_HOUSING_DISABLE_ISSUES=1", () => {
-    expect(loadConfig({}).issuesDisabled).toBe(false);
-    expect(loadConfig({ RO_HOUSING_DISABLE_ISSUES: "1" }).issuesDisabled).toBe(true);
-    expect(loadConfig({ RO_HOUSING_DISABLE_ISSUES: "0" }).issuesDisabled).toBe(false);
-    expect(loadConfig({ RO_HOUSING_DISABLE_ISSUES: "true" }).issuesDisabled).toBe(false);
   });
 
   it("turns Fill the gaps on only with both Wicket settings", () => {
@@ -116,17 +107,15 @@ describe("loadConfig", () => {
   });
 });
 
-describe("databasePath and issuesDir", () => {
-  it("default to data/ and issues/ at the repo root", () => {
+describe("databasePath", () => {
+  it("defaults to data/ at the repo root", () => {
     expect(databasePath({})).toBe(join(REPO_ROOT, "data", "ro-housing.db"));
-    expect(issuesDir({ RO_HOUSING_ISSUES_DIR: "  " })).toBe(join(REPO_ROOT, "issues"));
   });
 
   it("take an absolute path as it is, a relative one from the repo root, and :memory: for tests", () => {
     expect(databasePath({ RO_HOUSING_DB: "/srv/ro.db" })).toBe("/srv/ro.db");
     expect(databasePath({ RO_HOUSING_DB: "tmp/x.db" })).toBe(join(REPO_ROOT, "tmp", "x.db"));
     expect(databasePath({ RO_HOUSING_DB: ":memory:" })).toBe(":memory:");
-    expect(issuesDir({ RO_HOUSING_ISSUES_DIR: "/data/issues" })).toBe("/data/issues");
   });
 });
 

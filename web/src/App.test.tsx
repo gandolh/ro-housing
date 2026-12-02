@@ -75,7 +75,6 @@ describe("<App> tabs", () => {
       "GET /api/listings": () => [],
       "GET /api/sources": () => [storia()],
       "GET /api/saved": () => [],
-      "GET /api/issues": () => ({ count: 0, max: 10 }),
       "POST /api/saved/scrape": () => DRAFT,
     });
     const user = userEvent.setup();
@@ -103,7 +102,6 @@ describe("<App> tabs", () => {
       "GET /api/listings": () => [],
       "GET /api/sources": () => sources,
       "GET /api/saved": () => [],
-      "GET /api/issues": () => ({ count: 0, max: 10 }),
     });
     const user = userEvent.setup();
     render(<App />);
