@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { fold } from "../../../lib/fold.ts";
 import { cleanText, isPlusVat, parsePriceEur, parseRooms, parseSqm } from "../../../lib/normalize.ts";
 
 export const PARTITIONINGS = ["decomandat", "semidecomandat", "nedecomandat", "circular"] as const;
@@ -44,14 +45,6 @@ export interface Extraction {
 type Found = { [K in DetailField]?: DetailFields[K] | null | undefined } & {
   pricePlusVat?: boolean;
 };
-
-export function fold(s: string): string {
-  let out = "";
-  for (const ch of s) {
-    out += ch.length === 1 ? ch.normalize("NFD").charAt(0).toLowerCase() : ch;
-  }
-  return out;
-}
 
 export function parseFloor(value: string): { floor?: number; floorsTotal?: number } {
   const v = fold(value)

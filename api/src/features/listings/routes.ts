@@ -7,9 +7,14 @@ export const listingsRoutes: FastifyPluginAsyncZod = async (app) => {
     "/api/listings",
     { schema: { querystring: listingQuerySchema, response: { 200: listingListSchema } } },
     async (req) => {
-      const sort = req.query.sort ?? "lastSeen";
-      const order = req.query.order ?? "desc";
-      const rows = listListings({ sort, order, source: req.query.source });
+      const { q, maxPrice, rooms, source, sort } = req.query;
+      const rows = listListings({
+        q,
+        maxPrice,
+        rooms: rooms === undefined ? [] : rooms.split(",").map(Number),
+        source,
+        sort: sort ?? "newest",
+      });
       return rows.map((r) => ({
         id: r.id,
         sourceId: r.source_id,

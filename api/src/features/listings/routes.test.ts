@@ -67,14 +67,22 @@ describe("GET /api/listings", () => {
   });
 
   it("sorts as asked, and filters by source", async () => {
-    expect((await list("?sort=price&order=asc")).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["i1", "s1"]);
-    expect((await list("?sort=lastSeen")).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["s1", "i1"]);
+    expect((await list("?sort=priceAsc")).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["i1", "s1"]);
+    expect((await list("?sort=priceDesc")).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["s1", "i1"]);
+    expect((await list()).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["i1", "s1"]);
     expect((await list("?source=imobiliare")).json<Listing[]>().map((l) => l.sourceId)).toEqual(["imobiliare"]);
     expect((await list("?source=nope")).json()).toEqual([]);
   });
 
-  it("answers 400 for a sort or an order it does not know, in the error body", async () => {
-    for (const query of ["?sort=bogus", "?order=sideways", "?sort=price&order="]) {
+  it("filters by words, max price and rooms", async () => {
+    expect((await list("?q=zzz")).json()).toEqual([]);
+    expect((await list("?q=")).json<Listing[]>()).toHaveLength(2);
+    expect((await list("?maxPrice=100000")).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["i1"]);
+    expect((await list("?rooms=2,3")).json()).toEqual([]);
+  });
+
+  it("answers 400 for a query it does not know, in the error body", async () => {
+    for (const query of ["?sort=bogus", "?sort=price", "?rooms=5", "?rooms=a", "?maxPrice=cheap", "?maxPrice=-1"]) {
       const res = await list(query);
       expect(res.statusCode, query).toBe(400);
       expect(Object.keys(res.json())).toEqual(["error"]);

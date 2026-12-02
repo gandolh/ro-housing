@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 process.env.RO_HOUSING_DB = ":memory:";
 const { db } = await import("../../db/index.ts");
-const { markMissingGone, upsertListing } = await import("./store.ts");
+const { listListings, markMissingGone, upsertListing } = await import("./store.ts");
 
 interface Stored {
   source_uid: string;
@@ -108,5 +108,89 @@ describe("markMissingGone", () => {
     markMissingGone("storia", [], 2000);
     expect(db.prepare("SELECT COUNT(*) AS n FROM listings").get()).toEqual({ n: 1 });
     expect(history("a")).toHaveLength(1);
+  });
+});
+
+describe("listListings", () => {
+  interface Seed {
+    uid: string;
+    title: string | null;
+    price: number | null;
+    rooms: number | null;
+    sqm: number | null;
+    text?: string | null;
+    location?: string | null;
+    source?: string;
+    at?: number;
+  }
+
+  const seed = (rows: Seed[]) => {
+    db.exec("DELETE FROM price_history; DELETE FROM listings;");
+    for (const r of rows) {
+      upsertListing(
+        r.source ?? "storia",
+        {
+          sourceUid: r.uid,
+          url: `https://example.test/${r.uid}`,
+          title: r.title,
+          priceEur: r.price,
+          rooms: r.rooms,
+          sqm: r.sqm,
+          location: r.location ?? null,
+          text: r.text ?? null,
+        },
+        r.at ?? 1000,
+      );
+    }
+  };
+  const uids = (query: Partial<Parameters<typeof listListings>[0]> = {}) =>
+    listListings({ rooms: [], sort: "newest", ...query }).map((l) => l.source_uid);
+
+  const SAMPLE: Seed[] = [
+    { uid: "a", title: "Apartament 2 camere Girocului", price: 90000, rooms: 2, sqm: 50, at: 1000 },
+    { uid: "b", title: "Garsonieră Dâmbovița", price: 50000, rooms: 1, sqm: 25, location: "Țiglari", at: 3000 },
+    { uid: "c", title: "Apartament 3 camere", price: 125000, rooms: 3, sqm: 60, text: "zona Fabric, renovat", at: 2000 },
+    { uid: "d", title: "Casă 5 camere", price: 190000, rooms: 5, sqm: 100, at: 500 },
+    { uid: "e", title: "Apartament fără preț", price: null, rooms: null, sqm: null, source: "imobiliare-feed", at: 4000 },
+  ];
+
+  it("lists newest first by default", () => {
+    seed(SAMPLE);
+    expect(uids()).toEqual(["e", "b", "c", "a", "d"]);
+  });
+
+  it("needs every word, ignoring case and accents, in the title, location or card text", () => {
+    seed(SAMPLE);
+    expect(uids({ q: "GIROCULUI" })).toEqual(["a"]);
+    expect(uids({ q: "2 camere girocului" })).toEqual(["a"]);
+    expect(uids({ q: "garsoniera dambovita" })).toEqual(["b"]);
+    expect(uids({ q: "tiglari" })).toEqual(["b"]);
+    expect(uids({ q: "fabric" })).toEqual(["c"]);
+    expect(uids({ q: "camere fabric" })).toEqual(["c"]);
+    expect(uids({ q: "girocului fabric" })).toEqual([]);
+    expect(uids({ q: "   " })).toHaveLength(5);
+  });
+
+  it("drops a listing with an unknown price or rooms under a filter", () => {
+    seed(SAMPLE);
+    expect(uids({ maxPrice: 100000 })).toEqual(["b", "a"]);
+    expect(uids({ rooms: [1, 2] })).toEqual(["b", "a"]);
+    expect(uids({ rooms: [4] })).toEqual(["d"]);
+    expect(uids({ rooms: [2, 3], maxPrice: 100000 })).toEqual(["a"]);
+    expect(uids({ maxPrice: 100000, source: "imobiliare-feed" })).toEqual([]);
+    expect(uids({ source: "imobiliare-feed" })).toEqual(["e"]);
+  });
+
+  it("leaves gone listings out", () => {
+    seed(SAMPLE);
+    db.prepare("UPDATE listings SET gone_at = 5000 WHERE source_uid = 'a'").run();
+    expect(uids()).toEqual(["e", "b", "c", "d"]);
+  });
+
+  it("sorts by price and by price per m², unknowns last", () => {
+    seed(SAMPLE);
+    expect(uids({ sort: "priceAsc" })).toEqual(["b", "a", "c", "d", "e"]);
+    expect(uids({ sort: "priceDesc" })).toEqual(["d", "c", "a", "b", "e"]);
+    expect(uids({ sort: "ppsqmAsc" })).toEqual(["a", "d", "b", "c", "e"]);
   });
 });

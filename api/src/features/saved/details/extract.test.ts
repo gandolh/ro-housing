@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { extractDetails, fold, parseFloor, parseFloorsTotal, parsePartitioning } from "./extract.ts";
+import { fold } from "../../../lib/fold.ts";
+import { extractDetails, parseFloor, parseFloorsTotal, parsePartitioning } from "./extract.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => readFileSync(join(here, "fixtures", name), "utf8");

@@ -1,11 +1,16 @@
 import { z } from "zod";
 
-const LISTING_SORTS = ["price", "sqm", "firstSeen", "lastSeen"] as const;
+export const LISTING_SORTS = ["newest", "priceAsc", "priceDesc", "ppsqmAsc"] as const;
 
 export const listingQuerySchema = z.object({
-  sort: z.enum(LISTING_SORTS).optional(),
-  order: z.enum(["asc", "desc"]).optional(),
+  q: z.string().max(200).optional(),
+  maxPrice: z.coerce.number().positive().max(100_000_000).optional(),
+  rooms: z
+    .string()
+    .regex(/^[1-4](,[1-4])*$/)
+    .optional(),
   source: z.string().optional(),
+  sort: z.enum(LISTING_SORTS).optional(),
 });
 
 const listingSchema = z.object({

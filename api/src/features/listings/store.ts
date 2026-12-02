@@ -1,4 +1,5 @@
 import { db } from "../../db/index.ts";
+import { fold } from "../../lib/fold.ts";
 
 export interface ListingRow {
   id: number;
@@ -103,22 +104,60 @@ export interface ListingWithHistory extends ListingRow {
   history: { observed_at: number; price_eur: number | null }[];
 }
 
-export function listListings(opts: {
-  sort: "price" | "sqm" | "firstSeen" | "lastSeen";
-  order: "asc" | "desc";
+export type ListingSort = "newest" | "priceAsc" | "priceDesc" | "ppsqmAsc";
+
+export interface ListingQuery {
+  q?: string;
+  maxPrice?: number;
+  rooms: readonly number[];
   source?: string;
-}): ListingWithHistory[] {
-  const sortCol = {
-    price: "price_eur",
-    sqm: "sqm",
-    firstSeen: "first_seen",
-    lastSeen: "last_seen",
-  }[opts.sort];
-  const where = opts.source ? `WHERE source_id = ?` : "";
-  const params = opts.source ? [opts.source] : [];
-  const rows = db
-    .prepare(`SELECT * FROM listings ${where} ORDER BY ${sortCol} ${opts.order === "asc" ? "ASC" : "DESC"} NULLS LAST`)
-    .all(...params) as ListingRow[];
+  sort: ListingSort;
+}
+
+const FOUR_PLUS = 4;
+
+function matches(row: ListingRow, words: readonly string[], query: ListingQuery): boolean {
+  if (query.maxPrice !== undefined && (row.price_eur === null || row.price_eur > query.maxPrice)) return false;
+  if (query.rooms.length > 0) {
+    const rooms = row.rooms;
+    if (rooms === null) return false;
+    if (!query.rooms.some((r) => (r === FOUR_PLUS ? rooms >= FOUR_PLUS : rooms === r))) return false;
+  }
+  if (words.length === 0) return true;
+  const text = fold([row.title, row.location, row.card_text].filter(Boolean).join(" "));
+  return words.every((w) => text.includes(w));
+}
+
+function pricePerSqm(row: ListingRow): number | null {
+  return row.price_eur === null || row.sqm === null || row.sqm === 0 ? null : row.price_eur / row.sqm;
+}
+
+function byNumber(key: (row: ListingRow) => number | null, dir: 1 | -1) {
+  return (a: ListingRow, b: ListingRow): number => {
+    const x = key(a);
+    const y = key(b);
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    return (x - y) * dir;
+  };
+}
+
+const SORTS: Record<ListingSort, (a: ListingRow, b: ListingRow) => number> = {
+  newest: (a, b) => b.first_seen - a.first_seen || b.id - a.id,
+  priceAsc: byNumber((r) => r.price_eur, 1),
+  priceDesc: byNumber((r) => r.price_eur, -1),
+  ppsqmAsc: byNumber(pricePerSqm, 1),
+};
+
+export function listListings(query: ListingQuery): ListingWithHistory[] {
+  const words = fold(query.q ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
+  const all = (
+    query.source
+      ? db.prepare(`SELECT * FROM listings WHERE gone_at IS NULL AND source_id = ?`).all(query.source)
+      : db.prepare(`SELECT * FROM listings WHERE gone_at IS NULL`).all()
+  ) as ListingRow[];
+  const rows = all.filter((r) => matches(r, words, query)).sort(SORTS[query.sort]);
   const historyStmt = db.prepare(
     `SELECT observed_at, price_eur FROM price_history WHERE listing_id = ? ORDER BY observed_at ASC`,
   );
