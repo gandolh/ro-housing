@@ -24,6 +24,9 @@ the owner's computer through an import), the drop list and briefs 37 to 46 (the 
 the same day).
 Brief 37 (`POST /api/import`, token-guarded, with `gone_at` and `card_text`) was built on 2026-12-02 and awaits a
 deploy (`server`) after vps-deploy 53's setup writes `RO_HOUSING_IMPORT_TOKEN`; see [log.md](../log.md).
+Brief 38 (`npm run refresh` on the owner's computer, `api/src/scrape/`, `docs/refresh.md`) was built on 2026-12-02;
+no deploy. Its first live run is an owner step, after 37 is live: the settings file `~/.config/ro-housing/env`, the
+live search URLs copied into `api/src/scrape/sources.json`, then `npm run refresh`; see [log.md](../log.md).
 
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 

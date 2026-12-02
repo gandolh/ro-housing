@@ -480,3 +480,16 @@ fields. `listings` gains `gone_at` and `card_text`, backfilled from the snippet 
 Refresh shares the upsert. `docs/decisions.md` opens "The 2026-12-02 rethink". Ready for deploy after vps-deploy 53:
 `node cli.ts ro-housing server`. See
 [briefs/done/37-listings-come-in-through-an-import-endpoint.md](briefs/done/37-listings-come-in-through-an-import-endpoint.md).
+
+## [2026-12-02] done | Brief 38: `npm run refresh` scrapes on the owner's computer and imports the listings
+
+`npm run refresh` at the repo root runs `api/src/scrape/refresh.ts`: the sources in `api/src/scrape/sources.json`, one
+after the other, each posted to `POST /api/import` right after its scrape, with `complete: false`. It reads
+`RO_HOUSING_URL` and `RO_HOUSING_IMPORT_TOKEN` from the environment, else `~/.config/ro-housing/env`
+(`loadRefreshConfig()` in `config.ts`), never the repo's `.env`. `--source`, `--dry-run` and `--from` as the brief has
+them; exit 0, 1 (failed, empty or refused), 2 (usage or settings), 3 (no server, a refused token, a 404 or 5xx: the run
+stops there). `sources.json` holds the three URLs the repo had in full: foxfort, the RSS feed, storia. `docs/refresh.md`
+is the runbook: the adapters parse the pages, Claude only runs, repairs and reports. The image leaves `src/scrape` out,
+so there is no deploy. The owner's steps: the settings file, the live search URLs, and the first live run, whose log
+entry brief 43 waits for. See
+[briefs/done/38-npm-run-refresh-scrapes-on-the-owners-computer.md](briefs/done/38-npm-run-refresh-scrapes-on-the-owners-computer.md).

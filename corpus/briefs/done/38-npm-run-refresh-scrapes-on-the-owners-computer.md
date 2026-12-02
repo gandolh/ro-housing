@@ -134,3 +134,46 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): "Should be somehow agentic using personal subscription for data-polling." The controller's
   calls: the code reads pages and Claude Code drives (design record, "What scrape with Claude means here"), the settings
   file, the flags and the runbook's rules.
+
+## Outcome
+
+Built 2026-12-02 (bd790fc to 4e359f7), Done: no deploy, the image leaves the command out. The first live run is the
+owner's (Owner steps 1 to 3); brief 43 waits for its log entry.
+
+- **The command** (`api/src/scrape/`): `refresh.ts` (the entry: wires the registry, `sources.json`, the settings and
+  stdout/stderr; SIGINT or SIGTERM aborts; `closeBrowser()` in a `finally`), `run.ts` (the flags, the loop, the summary
+  and the exit code), `post.ts` (the import request, split out to keep `run.ts` under the 400-line rule) and
+  `fixtures/sample-run.jsonl` (seven made-up listings from three sources, in `--dry-run`'s shape). `scrape/` imports the
+  adapters and `config.ts`, never `db/` or a feature, so a run opens no database; it declares the import body and answer
+  itself, and the tests against the real route keep the two in step.
+- **Settings:** `loadRefreshConfig(env, read)` and `invocationDir(env)` in `config.ts`. The file is parsed with
+  `util.parseEnv`, so `process.env` is left alone. An unreadable file or a non-http(s) URL or a token under 32
+  characters is a `ConfigError` (exit 2). A missing token is exit 2 too, except with `--dry-run`, which never asks.
+- **Beyond the brief's letter.** Exit 3 also covers a 404 (a `RO_HOUSING_URL` without `/ro-housing-api`), any 5xx, no
+  answer in time and a 200 that isn't an import result; only 400 and 413 print REFUSED. The run stops at the first
+  exit-3 answer, so nothing more is scraped for nothing. Ctrl+C exits 130 and posts nothing for the source in progress.
+  `--help` prints the flags. `--source` also filters a `--from` file. A relative `--from` path is taken from `INIT_CWD`,
+  so the brief's two-liner works from the repo root. The root script is `npm run -s refresh --prefix api --`, so the
+  inner npm prints no banner into a `--dry-run`'s stdout. A failed scrape's message goes to the server whole (cut at
+  1,000 characters) and its first line to the summary.
+- **`sources.json`** holds foxfort, imobiliare.ro's RSS feed and storia, in today's order by id: the only search URLs
+  written out in full in the repo. blitz's pattern in adapters.md is cut short, and the other agencies have none, so
+  they wait for the owner's copy from the Sources tab.
+- **Docs:** `docs/refresh.md` (settings, flags, output, exit codes, the runbook in the brief's seven steps, trying it
+  locally). adapters.md gains "Where they run", and its storia note and Playwright section no longer suggest a stealth
+  plugin or Playwright against a bot check (nor does "When a selector breaks"), which contradicted the runbook. architecture.md gains the flow and the
+  folder; getting-started gains "Refreshing" and the token's row. `.env.example` names `RO_HOUSING_IMPORT_TOKEN` (the
+  controller's ask from brief 37's hand-off), saying the command never reads that file. `docs/README.md`, outside this
+  brief's files, doesn't list `refresh.md` yet.
+- **Tests:** `config.test.ts` (7 more: default, file over default, environment over file per key, only the file under
+  `HOME` read and never `ENV_FILE`, `process.env` untouched, bad values named without the token, an unreadable file) and
+  `scrape/run.test.ts` (14, on `buildApp` with `:memory:` listening on a free port, with a fake registry: one request
+  per source, `ok: false` on a throw, a second run 0 new and a price change, `--dry-run` posts nothing, `--from` scrapes
+  nothing, the sample run imported twice, REFUSED on a 400, exit 3 on a 401, on no server and on a 404, a missing token,
+  14 usage mistakes, `--help`, Ctrl+C, and the committed `sources.json` against the real registry).
+- **Checks:** `npm run check` exit 0 at 4e359f7. On a dev API with a scratch database and a made-up token, the
+  acceptance command imported the sample run (`3 ok, 0 empty, 0 failed.`, exit 0), the seven rows showed on the dev web
+  app's Listings tab (Playwright, a scratch account), a second run reported 0 new everywhere, and a wrong token exited 3.
+  `npm run build` in `api/` leaves no `dist/scrape`. No invocation that could reach a scrape was run: besides the
+  `--from` imports, only `--help`, `--bogus` and `--dry-run --source nope`, which exit before any source. Not exercised:
+  the 90 s and 30 s timeouts, and Ctrl+C closing a real browser (the tests cover the loop's signal path).
