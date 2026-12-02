@@ -278,7 +278,7 @@ describe("<ListingsPage> the search", () => {
     await screen.findByText("Seen in the last run");
 
     await user.type(screen.getByRole("searchbox", { name: "Search" }), "fabric{Enter}");
-    await vi.waitFor(() => expect(lastUrl(urls).get("q")).toBe("fabric"));
+    await vi.waitFor(() => expect(lastUrl(urls).get("q")).toBe("fabric"), { timeout: 150 });
   });
 
   it("sends the max price, the rooms and the sort", async () => {
@@ -293,6 +293,17 @@ describe("<ListingsPage> the search", () => {
     await vi.waitFor(() => expect(lastUrl(urls).get("maxPrice")).toBe("95000"));
     expect(lastUrl(urls).get("rooms")).toBe("2,4");
     expect(window.location.search).toBe("?maxPrice=95000&rooms=2%2C4");
+  });
+
+  it("never sends a max price of zero or less", async () => {
+    const urls = mockSearchApi();
+    const user = userEvent.setup();
+    render(<ListingsPage onSaveLink={() => {}} />);
+    await screen.findByText("Seen in the last run");
+
+    await user.type(screen.getByRole("spinbutton", { name: "Max price (€)" }), "-5{Enter}");
+    await new Promise((r) => setTimeout(r, 400));
+    expect(urls).toHaveLength(1);
   });
 
   it("starts from the address, over what storage holds", async () => {

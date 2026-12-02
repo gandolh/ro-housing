@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiErrorNotice } from "../components/ApiErrorNotice.tsx";
 import { ListingsTable } from "../components/ListingsTable.tsx";
 import { Icon } from "../components/Icon.tsx";
@@ -6,12 +6,14 @@ import { LastRun } from "../components/RunStatus.tsx";
 import { Island, IslandHead } from "../components/ui/Panel.tsx";
 import { Badge } from "../components/ui/Badge.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { Field, FieldLabel } from "../components/ui/Field.tsx";
 import { Input } from "../components/ui/Input.tsx";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../components/ui/Select.tsx";
 import { ToggleGroup } from "../components/ui/ToggleGroup.tsx";
 import { ApiError, api, apiErrorMessage, type Listing, type RefreshResult, type Source } from "../api.ts";
 import {
   EMPTY_SEARCH,
+  cleanPrice,
   SORTS,
   isEmptySearch,
   listingParams,
@@ -96,16 +98,20 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
     rememberSearch(search);
   }, [search]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearch((s) => (s.q === draft.q && s.maxPrice === draft.maxPrice ? s : { ...s, ...draft }));
-    }, TYPING_PAUSE_MS);
-    return () => clearTimeout(timer);
+  const applyDraft = useCallback(() => {
+    const maxPrice = cleanPrice(draft.maxPrice);
+    setSearch((s) => (s.q === draft.q && s.maxPrice === maxPrice ? s : { ...s, q: draft.q, maxPrice }));
   }, [draft]);
 
-  const applyNow = (event: FormEvent) => {
+  useEffect(() => {
+    const timer = setTimeout(applyDraft, TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [applyDraft]);
+
+  const applyOnEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter") return;
     event.preventDefault();
-    setSearch((s) => ({ ...s, ...draft }));
+    applyDraft();
   };
 
   const clear = () => {
@@ -138,32 +144,35 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
       <IslandHead className="gap-y-3 max-[820px]:p-3">
         <form
           role="search"
-          onSubmit={applyNow}
+          onSubmit={(event: FormEvent) => event.preventDefault()}
           className="flex w-full items-end gap-3 max-[820px]:grid max-[820px]:grid-cols-1 max-[820px]:gap-2"
         >
-          <Labeled label="Search" className="min-w-0 flex-1">
+          <Field className="min-w-0 flex-1">
+            <FieldLabel>Search</FieldLabel>
             <Input
               type="search"
-              aria-label="Search"
+              maxLength={200}
+              onKeyDown={applyOnEnter}
               autoComplete="off"
               placeholder="2 camere Girocului"
               value={draft.q}
               onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))}
               className="max-[820px]:h-12 [&::-webkit-search-cancel-button]:hidden"
             />
-          </Labeled>
-          <Labeled label="Max price (€)" className="w-44 max-[820px]:w-full">
+          </Field>
+          <Field className="w-44 max-[820px]:w-full">
+            <FieldLabel>Max price (€)</FieldLabel>
             <Input
+              onKeyDown={applyOnEnter}
               type="number"
               inputMode="numeric"
               min={0}
               step={1000}
-              aria-label="Max price (€)"
               value={draft.maxPrice}
               onChange={(e) => setDraft((d) => ({ ...d, maxPrice: e.target.value }))}
               className="max-[820px]:h-12"
             />
-          </Labeled>
+          </Field>
         </form>
 
         <div className="flex w-full flex-wrap items-end gap-3 max-[820px]:grid max-[820px]:grid-cols-2 max-[820px]:gap-2">
@@ -177,7 +186,7 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
             />
           </Labeled>
 
-          <Labeled label="Source" className="max-[820px]:col-span-1">
+          <Labeled label="Source" className="max-[820px]:col-span-2">
             <Select
               items={sourceLabels}
               value={search.source}
@@ -197,7 +206,7 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
             </Select>
           </Labeled>
 
-          <Labeled label="Sort" className="max-[820px]:col-span-1">
+          <Labeled label="Sort" className="max-[820px]:col-span-2">
             <Select
               items={SORT_LABELS}
               value={search.sort}

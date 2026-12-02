@@ -19,7 +19,7 @@ export const STORAGE_KEY = "ro-housing.search";
 const isSort = (v: unknown): v is SearchSort => SORTS.some((s) => s === v);
 const isRoom = (v: unknown): v is RoomChoice => ROOM_CHOICES.some((r) => r === v);
 
-function cleanPrice(value: unknown): string {
+export function cleanPrice(value: unknown): string {
   const n = typeof value === "string" || typeof value === "number" ? Number(value) : NaN;
   return Number.isFinite(n) && n > 0 ? String(n) : "";
 }
