@@ -114,3 +114,19 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): "specify my description or keywords, he will scrap the sources and present the offers that
   are available." The controller's calls: the filters (max price, rooms, source), the one sort, hiding gone rows, and
   the two marked above.
+
+## Outcome (2026-12-02)
+
+Built. `GET /api/listings?q=&maxPrice=&rooms=&source=&sort=` leaves gone rows out, matches every word over the title,
+location and card text with `fold()` (now in `api/src/lib/fold.ts`), drops unknown prices and rooms under a filter and
+sorts newest, price either way or €/m² (unknowns last). The Listings head band is the search: Search and Max price,
+Rooms toggles (`web/src/components/ui/ToggleGroup.tsx`, unguarded), Source, Sort, then the count and Refresh. The search
+lives in the address and in `localStorage` (`web/src/lib/search.ts`); `navigate()` keeps the query. Enter applies at
+once, typing after 300 ms; a max price of zero or less is never sent. The VatMarker title is unslopped, and in the
+table `+TVA` now stacks under the price and the €/m², which fixes its overprint at 1280 px.
+
+Deviations: the table's `+TVA` stacking touches `ListingsTable.tsx` beyond the empty state (asked for by the controller);
+Refresh moved to the end of the filter row; `extract.test.ts` imports `fold` from its new home; the demo seed has no
+"Girocului" row, so one was inserted by hand into the scratch database for the live check. `npm run check` exit 0.
+Open finding: `e2e` "counts and gaps at 1280x800" still fails on the Saved tab (`+TVA` over the €/m² cell, −18 px);
+`SavedTable.tsx` was off limits. Shots: [verify/2026-12-02-search/](../../verify/2026-12-02-search/).

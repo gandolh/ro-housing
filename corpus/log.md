@@ -500,3 +500,11 @@ entry brief 43 waits for. See
 nothing new) and sets `complete`. storia.ro (`?page=N`) and the RSS feed (`wholeFeed`) report complete runs; the other
 six sites have no `pageUrl` yet, because no network calls were allowed this run, and stay incomplete. No deploy. See
 [briefs/done/39-every-page-of-a-search-is-read.md](briefs/done/39-every-page-of-a-search-is-read.md).
+
+## [2026-12-02] done | Brief 40: the Listings tab is a search
+
+The tab opens on a search: words (accents and case ignored, over the title, location and card text), a max price, rooms
+1, 2, 3 and 4+, the source and one sort. The query is the server's, gone rows are left out, and the search lives in the
+address and `localStorage`. The three rulings of the approved redesign it overrides are in
+[docs/decisions.md](../docs/decisions.md). `+TVA` no longer overprints the €/m² cell on Listings. Deploy:
+`node cli.ts ro-housing all`. See [briefs/done/40-the-listings-tab-is-a-search.md](briefs/done/40-the-listings-tab-is-a-search.md).

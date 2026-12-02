@@ -10,7 +10,7 @@ its six owner calls. No brief is filed yet. Quoted strings are copied from the s
 **2026-12-02, the rethink** ([wiki/rethink-2026-12.md](../wiki/rethink-2026-12.md)) changes or removes screens these rows
 point at. Each row below keeps its place, with where it went:
 
-- Folded into a brief: the VatMarker row into [brief 40](../briefs/todo/40-the-listings-tab-is-a-search.md).
+- Folded into a brief: the VatMarker row into [brief 40](../briefs/done/40-the-listings-tab-is-a-search.md).
 - Going with the code they point at: the three Report rows ([brief 42](../briefs/todo/42-the-report-button-goes.md)),
   the Sources row and the look row ([brief 43](../briefs/todo/43-refresh-and-sources-leave-the-server.md)), and the
   test at `refresh/routes.test.ts:111` (43 deletes the refresh feature).

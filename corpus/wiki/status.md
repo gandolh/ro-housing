@@ -32,6 +32,8 @@ Brief 39 (paging, 2026-12-02): `npm run refresh` reads every page of storia.ro a
 `complete: true` for them; the other six sources have no `pageUrl` yet and stay incomplete, so only those two can mark
 listings gone. See [log.md](../log.md).
 
+Brief 40 (2026-12-02): the Listings tab is a search (words, max price, rooms, source, one sort; the address keeps it; gone rows hidden). It needs a `server` and `deploy` rollout (`node cli.ts ro-housing all`); see [log.md](../log.md).
+
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 
 ## By area
