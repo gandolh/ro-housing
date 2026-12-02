@@ -1,7 +1,12 @@
-export function VatMarker({ show }: { show: boolean | null | undefined }) {
+import { cn } from "../lib/cn.ts";
+
+export function VatMarker({ show, stacked = false }: { show: boolean | null | undefined; stacked?: boolean }) {
   if (!show) return null;
   return (
-    <span className="ml-1 text-xs text-warn" title="Before VAT (TVA): the page gives this price without it">
+    <span
+      className={cn("text-xs text-warn", stacked ? "-mt-0.5 block leading-3" : "ml-1")}
+      title="Before VAT (TVA). The page gives this price without it"
+    >
       +TVA
     </span>
   );

@@ -27,9 +27,15 @@ export function pathOf(page: Page): string {
 export function navigate(page: Page, { replace = false }: { replace?: boolean } = {}): void {
   const path = pathOf(page);
   if (window.location.pathname === path) return;
-  if (replace) window.history.replaceState(null, "", path);
-  else window.history.pushState(null, "", path);
+  const target = `${path}${window.location.search}`;
+  if (replace) window.history.replaceState(null, "", target);
+  else window.history.pushState(null, "", target);
   for (const listener of listeners) listener();
+}
+
+export function replaceQuery(query: string): void {
+  if (window.location.search === query) return;
+  window.history.replaceState(null, "", `${window.location.pathname}${query}${window.location.hash}`);
 }
 
 export function usePage(): Page {

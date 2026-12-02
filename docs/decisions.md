@@ -255,3 +255,27 @@ database the owner refreshes), what goes and the order of the briefs, is
   owner's word, with no schedule, but moves to the owner's computer when brief 43 removes the server's Refresh. That
   waits for the owner's first refresh through the import, and until then both ways in work. The browser is no longer the only
   client: the import has its own token, and it opens nothing else.
+
+### The Listings tab is a search
+
+- **What it is.** The tab opens on a search box (every word must appear in the title, the location or the card text,
+  case and accents ignored) with a max price, rooms 1, 2, 3 and 4+, the source and one sort (newest first, price low or
+  high first, €/m² low first). Typing applies 300 ms after it stops, Enter applies at once. The query is the server's:
+  `GET /api/listings?q=&maxPrice=&rooms=1,2&source=&sort=`; SQL keeps `gone_at IS NULL` and the source, the store's
+  code matches the words, the price and the rooms and sorts by €/m². `sort` and `order` as they were are gone; the web
+  app is the only client.
+- **A filter drops what it can't judge.** A listing with no price doesn't pass a max price, one with no rooms doesn't
+  pass a rooms choice, as the portals do. The RSS feed has no prices, so it shows when no max price is set or when its
+  source is picked. The other way, unknowns passing, would mix a day of unpriced feed rows into every priced search.
+- **Rooms are toggles**, any number on at once (Base UI's ToggleGroup, unguarded: a second press clears one), as the
+  portals show them, over a select or a min and max pair.
+- **Gone rows are hidden.** A listing whose source's finished run no longer saw it (`gone_at`) isn't listed. A listing
+  from a source whose runs aren't complete keeps the ring and the dim, as `staleCutoffs()` computes them.
+- **The search lives in the address** (`?q=…&maxPrice=…&rooms=2,3&source=…&sort=…`, written with `replaceState`), so
+  reload, back and a bookmark keep it. The last search is kept in `localStorage` under `ro-housing.search` and used when
+  the address has none. `navigate()` keeps the query, so the account dialog leaves the search as it was.
+- **Overrides three rulings of the approved redesign** (design/estate-redesign/directions/ro-housing.md): "no rooms or
+  price filter", "stale rows dimmed in place (never hidden)" (a stale row is still dimmed; a gone one is hidden), and
+  "sort plus order" (one sort). The owner's ask of 2026-12-02 ("specify my description or keywords, he will scrap the
+  sources and present the offers that are available") wins on all three.
+- **The `+TVA` marker stacks under the number** in the table, so a bold price no longer overprints the €/m² cell.

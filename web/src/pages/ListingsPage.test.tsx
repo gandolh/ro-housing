@@ -72,6 +72,8 @@ const row = (name: RegExp) => screen.getByRole("row", { name });
 
 beforeEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -236,5 +238,114 @@ describe("<ListingsPage> when the API is down", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Seen in the last run")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("<ListingsPage> the search", () => {
+  function mockSearchApi(listings: () => Listing[] = () => LISTINGS) {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        if (apiPath(input) === "/api/listings") urls.push(input);
+        const body = apiPath(input) === "/api/sources" ? SOURCES : listings();
+        return new Response(JSON.stringify(body), { status: 200 });
+      }),
+    );
+    return urls;
+  }
+  const lastUrl = (urls: string[]) => new URL(urls.at(-1) ?? "", "http://x").searchParams;
+
+  it("applies typed words 300 ms after typing stops, and writes them to the address and storage", async () => {
+    const urls = mockSearchApi();
+    const user = userEvent.setup();
+    render(<ListingsPage onSaveLink={() => {}} />);
+    await screen.findByText("Seen in the last run");
+    expect(urls).toHaveLength(1);
+
+    await user.type(screen.getByRole("searchbox", { name: "Search" }), "2 camere Girocului");
+    expect(urls).toHaveLength(1);
+    await vi.waitFor(() => expect(urls).toHaveLength(2));
+    expect(lastUrl(urls).get("q")).toBe("2 camere Girocului");
+    expect(window.location.search).toBe("?q=2+camere+Girocului");
+    expect(window.localStorage.getItem("ro-housing.search")).toContain("Girocului");
+  });
+
+  it("applies at once on Enter", async () => {
+    const urls = mockSearchApi();
+    const user = userEvent.setup();
+    render(<ListingsPage onSaveLink={() => {}} />);
+    await screen.findByText("Seen in the last run");
+
+    await user.type(screen.getByRole("searchbox", { name: "Search" }), "fabric{Enter}");
+    await vi.waitFor(() => expect(lastUrl(urls).get("q")).toBe("fabric"));
+  });
+
+  it("sends the max price, the rooms and the sort", async () => {
+    const urls = mockSearchApi();
+    const user = userEvent.setup();
+    render(<ListingsPage onSaveLink={() => {}} />);
+    await screen.findByText("Seen in the last run");
+
+    await user.click(screen.getByRole("button", { name: "2" }));
+    await user.click(screen.getByRole("button", { name: "4+" }));
+    await user.type(screen.getByRole("spinbutton", { name: "Max price (€)" }), "95000{Enter}");
+    await vi.waitFor(() => expect(lastUrl(urls).get("maxPrice")).toBe("95000"));
+    expect(lastUrl(urls).get("rooms")).toBe("2,4");
+    expect(window.location.search).toBe("?maxPrice=95000&rooms=2%2C4");
+  });
+
+  it("starts from the address, over what storage holds", async () => {
+    window.localStorage.setItem("ro-housing.search", JSON.stringify({ q: "old" }));
+    window.history.replaceState(null, "", "/?q=fabric&rooms=3&sort=priceAsc");
+    const urls = mockSearchApi();
+    render(<ListingsPage onSaveLink={() => {}} />);
+    await screen.findByText("Seen in the last run");
+
+    expect(lastUrl(urls).get("q")).toBe("fabric");
+    expect(lastUrl(urls).get("rooms")).toBe("3");
+    expect(lastUrl(urls).get("sort")).toBe("priceAsc");
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("fabric");
+    expect(screen.getByRole("button", { name: "3" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("starts from storage when the address has no search", async () => {
+    window.localStorage.setItem("ro-housing.search", JSON.stringify({ q: "girocului", maxPrice: "80000" }));
+    const urls = mockSearchApi();
+    render(<ListingsPage onSaveLink={() => {}} />);
+    await screen.findByText("Seen in the last run");
+
+    expect(lastUrl(urls).get("q")).toBe("girocului");
+    expect(lastUrl(urls).get("maxPrice")).toBe("80000");
+  });
+
+  it("works when storage throws", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    mockSearchApi();
+    render(<ListingsPage onSaveLink={() => {}} />);
+    expect(await screen.findByText("Seen in the last run")).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("says nothing matches and clears every field", async () => {
+    window.history.replaceState(null, "", "/?q=zzz&maxPrice=1000&rooms=2");
+    const urls = mockSearchApi(() => (new URL(urls.at(-1) ?? "", "http://x").searchParams.has("q") ? [] : LISTINGS));
+    const user = userEvent.setup();
+    render(<ListingsPage onSaveLink={() => {}} />);
+
+    expect(await screen.findByText("No listings match.")).toBeInTheDocument();
+    expect(screen.getByText("0 listings")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+
+    expect(await screen.findByText("Seen in the last run")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
+    expect(screen.getByRole("spinbutton", { name: "Max price (€)" })).toHaveValue(null);
+    expect(screen.getByRole("button", { name: "2" })).toHaveAttribute("aria-pressed", "false");
+    expect(window.location.search).toBe("");
   });
 });

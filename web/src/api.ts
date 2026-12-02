@@ -150,14 +150,18 @@ export const api = {
       body: JSON.stringify(patch),
     }).then(jsonOrApiError<{ ok: true }>),
   listListings: (params: {
-    sort?: "price" | "sqm" | "firstSeen" | "lastSeen";
-    order?: "asc" | "desc";
+    q?: string;
+    maxPrice?: number;
+    rooms?: string;
     source?: string;
+    sort?: "newest" | "priceAsc" | "priceDesc" | "ppsqmAsc";
   }) => {
     const q = new URLSearchParams();
-    if (params.sort) q.set("sort", params.sort);
-    if (params.order) q.set("order", params.order);
+    if (params.q) q.set("q", params.q);
+    if (params.maxPrice !== undefined) q.set("maxPrice", String(params.maxPrice));
+    if (params.rooms) q.set("rooms", params.rooms);
     if (params.source) q.set("source", params.source);
+    if (params.sort) q.set("sort", params.sort);
     return apiFetch(`/api/listings?${q}`).then(jsonOrApiError<Listing[]>);
   },
   refresh: () => apiFetch("/api/refresh", { method: "POST" }).then(jsonOrApiError<RefreshResult>),

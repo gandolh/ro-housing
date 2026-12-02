@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const LISTING_SORTS = ["newest", "priceAsc", "priceDesc", "ppsqmAsc"] as const;
+const LISTING_SORTS = ["newest", "priceAsc", "priceDesc", "ppsqmAsc"] as const;
 
 export const listingQuerySchema = z.object({
   q: z.string().max(200).optional(),

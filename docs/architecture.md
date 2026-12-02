@@ -126,7 +126,10 @@ One transaction (features/import/store.ts):
 Respond with { returned, inserted, updated, priceChanges, gone, skipped }
 ```
 
-`GET /api/listings` still returns gone rows; the search screen hides them.
+`GET /api/listings?q=&maxPrice=&rooms=1,2&source=&sort=newest|priceAsc|priceDesc|ppsqmAsc` leaves gone rows out. SQL keeps
+`gone_at IS NULL` and the source; `listListings()` in `features/listings/store.ts` matches the words (`fold()` in
+`lib/fold.ts`, over the title, the location and the card text), the max price and the rooms (`4` means 4 or more) in
+code, drops a row whose price or rooms is unknown under a filter, and sorts there, €/m² unknowns last.
 
 ## Saving one listing (the Saved tab)
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ApiErrorNotice } from "../components/ApiErrorNotice.tsx";
 import { ListingsTable } from "../components/ListingsTable.tsx";
 import { Icon } from "../components/Icon.tsx";
@@ -6,35 +6,60 @@ import { LastRun } from "../components/RunStatus.tsx";
 import { Island, IslandHead } from "../components/ui/Panel.tsx";
 import { Badge } from "../components/ui/Badge.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { Input } from "../components/ui/Input.tsx";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../components/ui/Select.tsx";
+import { ToggleGroup } from "../components/ui/ToggleGroup.tsx";
 import { ApiError, api, apiErrorMessage, type Listing, type RefreshResult, type Source } from "../api.ts";
+import {
+  EMPTY_SEARCH,
+  SORTS,
+  isEmptySearch,
+  listingParams,
+  loadSearch,
+  rememberSearch,
+  searchToQuery,
+  type RoomChoice,
+  type Search,
+  type SearchSort,
+} from "../lib/search.ts";
+import { replaceQuery } from "../route.ts";
 
-type Sort = "price" | "sqm" | "firstSeen" | "lastSeen";
-type Order = "asc" | "desc";
-
-const SORT_LABELS: Record<Sort, string> = {
-  lastSeen: "Sort: last seen",
-  firstSeen: "Sort: first seen",
-  price: "Sort: price",
-  sqm: "Sort: m²",
+const SORT_LABELS: Record<SearchSort, string> = {
+  newest: "Newest first",
+  priceAsc: "Price, low first",
+  priceDesc: "Price, high first",
+  ppsqmAsc: "€/m², low first",
 };
 
-const ORDER_LABELS: Record<Order, string> = {
-  desc: "↓ desc",
-  asc: "↑ asc",
-};
+const ROOM_OPTIONS = [
+  { value: "1", label: "1" },
+  { value: "2", label: "2" },
+  { value: "3", label: "3" },
+  { value: "4", label: "4+" },
+] as const;
+
+const TYPING_PAUSE_MS = 300;
+
+function Labeled({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={className}>
+      <div className="mb-1 text-xs font-medium text-ink-dim">{label}</div>
+      {children}
+    </div>
+  );
+}
 
 export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void }) {
   const [listings, setListings] = useState<Listing[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
-  const [sort, setSort] = useState<Sort>("lastSeen");
-  const [order, setOrder] = useState<Order>("desc");
-  const [sourceFilter, setSourceFilter] = useState<string>("");
+  const [search, setSearch] = useState<Search>(() => loadSearch(window.location.search));
+  const [draft, setDraft] = useState({ q: search.q, maxPrice: search.maxPrice });
   const [refreshing, setRefreshing] = useState(false);
   const [lastResult, setLastResult] = useState<RefreshResult | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ error: unknown } | null>(null);
   const [loading, setLoading] = useState(false);
+  const latest = useRef(0);
 
   const sourceLabels = useMemo(
     () =>
@@ -46,26 +71,47 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
     .filter((p) => p.ok && p.count === 0)
     .map((p) => sourceLabels[p.id] ?? p.id);
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
+    const mine = ++latest.current;
     setLoading(true);
     try {
-      const [ls, ss] = await Promise.all([
-        api.listListings({ sort, order, source: sourceFilter || undefined }),
-        api.listSources(),
-      ]);
+      const [ls, ss] = await Promise.all([api.listListings(listingParams(search)), api.listSources()]);
+      if (mine !== latest.current) return;
       setListings(ls);
       setSources(ss);
       setLoadError(null);
     } catch (error) {
-      setLoadError({ error });
+      if (mine === latest.current) setLoadError({ error });
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
-  };
+  }, [search]);
 
   useEffect(() => {
     void reload();
-  }, [sort, order, sourceFilter]);
+  }, [reload]);
+
+  useEffect(() => {
+    replaceQuery(searchToQuery(search));
+    rememberSearch(search);
+  }, [search]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch((s) => (s.q === draft.q && s.maxPrice === draft.maxPrice ? s : { ...s, ...draft }));
+    }, TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [draft]);
+
+  const applyNow = (event: FormEvent) => {
+    event.preventDefault();
+    setSearch((s) => ({ ...s, ...draft }));
+  };
+
+  const clear = () => {
+    setDraft({ q: "", maxPrice: "" });
+    setSearch(EMPTY_SEARCH);
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -89,72 +135,109 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
 
   return (
     <Island aria-label="Listings">
-      <IslandHead className="max-[820px]:grid max-[820px]:grid-cols-[auto_1fr_auto] max-[820px]:gap-2 max-[820px]:p-3">
-        <Button
-          onClick={() => void refresh()}
-          disabled={refreshing}
-          className="max-[820px]:col-start-1 max-[820px]:row-start-1 max-[820px]:h-12 max-[820px]:px-3 max-[820px]:text-lg"
+      <IslandHead className="gap-y-3 max-[820px]:p-3">
+        <form
+          role="search"
+          onSubmit={applyNow}
+          className="flex w-full items-end gap-3 max-[820px]:grid max-[820px]:grid-cols-1 max-[820px]:gap-2"
         >
-          <Icon name="refresh" />
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </Button>
+          <Labeled label="Search" className="min-w-0 flex-1">
+            <Input
+              type="search"
+              aria-label="Search"
+              autoComplete="off"
+              placeholder="2 camere Girocului"
+              value={draft.q}
+              onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))}
+              className="max-[820px]:h-12 [&::-webkit-search-cancel-button]:hidden"
+            />
+          </Labeled>
+          <Labeled label="Max price (€)" className="w-44 max-[820px]:w-full">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={1000}
+              aria-label="Max price (€)"
+              value={draft.maxPrice}
+              onChange={(e) => setDraft((d) => ({ ...d, maxPrice: e.target.value }))}
+              className="max-[820px]:h-12"
+            />
+          </Labeled>
+        </form>
 
-        <Select items={sourceLabels} value={sourceFilter} onValueChange={(v) => setSourceFilter(String(v))}>
-          <SelectTrigger
-            aria-label="Source"
-            className="w-56 max-[820px]:col-span-2 max-[820px]:col-start-2 max-[820px]:row-start-1 max-[820px]:h-12 max-[820px]:w-full"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectPopup className="min-w-72">
-            <SelectItem value="">All sources</SelectItem>
-            {sources.map((s) => (
-              <SelectItem key={s.id} value={s.id} detail={<LastRun source={s} />}>
-                {s.displayName}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
+        <div className="flex w-full flex-wrap items-end gap-3 max-[820px]:grid max-[820px]:grid-cols-2 max-[820px]:gap-2">
+          <Labeled label="Rooms" className="max-[820px]:col-span-2">
+            <ToggleGroup
+              label="Rooms"
+              options={ROOM_OPTIONS}
+              value={search.rooms}
+              className="max-[820px]:flex max-[820px]:w-full"
+              onValueChange={(rooms: RoomChoice[]) => setSearch((s) => ({ ...s, rooms }))}
+            />
+          </Labeled>
 
-        <div className="contents max-[820px]:col-span-3 max-[820px]:row-start-2 max-[820px]:grid max-[820px]:grid-cols-[minmax(0,1fr)_96px] max-[820px]:gap-2">
-          <Select items={SORT_LABELS} value={sort} onValueChange={(v) => setSort(v as Sort)}>
-            <SelectTrigger aria-label="Sort by" className="max-[820px]:h-12 max-[820px]:w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {(Object.keys(SORT_LABELS) as Sort[]).map((k) => (
-                <SelectItem key={k} value={k}>
-                  {SORT_LABELS[k]}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+          <Labeled label="Source" className="max-[820px]:col-span-1">
+            <Select
+              items={sourceLabels}
+              value={search.source}
+              onValueChange={(v) => setSearch((s) => ({ ...s, source: String(v) }))}
+            >
+              <SelectTrigger aria-label="Source" className="h-10 w-56 max-[820px]:h-12 max-[820px]:w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup className="min-w-72">
+                <SelectItem value="">All sources</SelectItem>
+                {sources.map((s) => (
+                  <SelectItem key={s.id} value={s.id} detail={<LastRun source={s} />}>
+                    {s.displayName}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </Labeled>
 
-          <Select items={ORDER_LABELS} value={order} onValueChange={(v) => setOrder(v as Order)}>
-            <SelectTrigger aria-label="Order" className="min-w-[5rem] max-[820px]:h-12 max-[820px]:w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {(Object.keys(ORDER_LABELS) as Order[]).map((k) => (
-                <SelectItem key={k} value={k}>
-                  {ORDER_LABELS[k]}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+          <Labeled label="Sort" className="max-[820px]:col-span-1">
+            <Select
+              items={SORT_LABELS}
+              value={search.sort}
+              onValueChange={(v) => setSearch((s) => ({ ...s, sort: v as SearchSort }))}
+            >
+              <SelectTrigger aria-label="Sort by" className="h-10 w-52 max-[820px]:h-12 max-[820px]:w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {SORTS.map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {SORT_LABELS[k]}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </Labeled>
+
+          <div className="ml-auto flex items-center gap-4 max-[820px]:col-span-2 max-[820px]:ml-0 max-[820px]:justify-between">
+            {!loadError && (
+              <span className="whitespace-nowrap font-medium text-ink-dim">
+                {listings.length} {listings.length === 1 ? "listing" : "listings"}
+              </span>
+            )}
+            <Button
+              onClick={() => void refresh()}
+              disabled={refreshing}
+              className="h-10 max-[820px]:h-12 max-[820px]:px-3 max-[820px]:text-lg"
+            >
+              <Icon name="refresh" />
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </Button>
+          </div>
         </div>
 
         {failed.length > 0 && (
-          <p className="m-0 inline-flex items-center gap-2 text-xs font-bold text-warn max-[820px]:col-span-2 max-[820px]:row-start-3">
+          <p className="m-0 inline-flex items-center gap-2 text-xs font-bold text-warn">
             <Icon name="warn" />
             {failed.join(", ")} failed on its last run
           </p>
-        )}
-
-        {!loadError && (
-          <span className="ml-auto whitespace-nowrap font-medium text-ink-dim max-[820px]:col-start-3 max-[820px]:row-start-3 max-[820px]:ml-0 max-[820px]:justify-self-end">
-            {listings.length} listings
-          </span>
         )}
       </IslandHead>
 
@@ -199,7 +282,13 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
           />
         </div>
       ) : (
-        <ListingsTable listings={listings} sources={sources} onSave={(l) => onSaveLink(l.url)} />
+        <ListingsTable
+          listings={listings}
+          sources={sources}
+          onSave={(l) => onSaveLink(l.url)}
+          searching={!isEmptySearch(search)}
+          onClear={clear}
+        />
       )}
     </Island>
   );

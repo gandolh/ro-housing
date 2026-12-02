@@ -149,9 +149,25 @@ describe("listListings", () => {
   const SAMPLE: Seed[] = [
     { uid: "a", title: "Apartament 2 camere Girocului", price: 90000, rooms: 2, sqm: 50, at: 1000 },
     { uid: "b", title: "Garsonieră Dâmbovița", price: 50000, rooms: 1, sqm: 25, location: "Țiglari", at: 3000 },
-    { uid: "c", title: "Apartament 3 camere", price: 125000, rooms: 3, sqm: 60, text: "zona Fabric, renovat", at: 2000 },
+    {
+      uid: "c",
+      title: "Apartament 3 camere",
+      price: 125000,
+      rooms: 3,
+      sqm: 60,
+      text: "zona Fabric, renovat",
+      at: 2000,
+    },
     { uid: "d", title: "Casă 5 camere", price: 190000, rooms: 5, sqm: 100, at: 500 },
-    { uid: "e", title: "Apartament fără preț", price: null, rooms: null, sqm: null, source: "imobiliare-feed", at: 4000 },
+    {
+      uid: "e",
+      title: "Apartament fără preț",
+      price: null,
+      rooms: null,
+      sqm: null,
+      source: "imobiliare-feed",
+      at: 4000,
+    },
   ];
 
   it("lists newest first by default", () => {

@@ -12,6 +12,8 @@ interface Props {
   listings: Listing[];
   sources: Source[];
   onSave: (listing: Listing) => void;
+  searching?: boolean;
+  onClear?: () => void;
 }
 
 const STALE_MARGIN_MS = 5_000;
@@ -115,11 +117,11 @@ function TableRow({ listing: l, stale, onSave, layout }: RowProps & { layout: La
       <td className={cn(NUM, "group-hover:bg-panel-alt")}>{fmtSqm(l.sqm)}</td>
       <td className={cn(NUM, "text-lg font-bold group-hover:bg-panel-alt")}>
         {fmtPrice(l.priceEur)}
-        <VatMarker show={l.pricePlusVat && l.priceEur !== null} />
+        <VatMarker stacked show={l.pricePlusVat && l.priceEur !== null} />
       </td>
       <td className={cn(NUM, "group-hover:bg-panel-alt")}>
         {fmtPricePerSqm(l.priceEur, l.sqm)}
-        <VatMarker show={l.pricePlusVat && l.priceEur !== null && l.sqm !== null} />
+        <VatMarker stacked show={l.pricePlusVat && l.priceEur !== null && l.sqm !== null} />
       </td>
       {full && <td className={cn(CELL, "group-hover:bg-panel-alt")}>{l.location ?? "—"}</td>}
       <td className={cn(CELL, "whitespace-nowrap group-hover:bg-panel-alt")} title={ageTitle(l, stale)}>
@@ -207,8 +209,16 @@ const COLS: Record<"full" | "mid", number[]> = {
   mid: [0, 96, 48, 68, 108, 104, 84, 88, 60],
 };
 
-export function ListingsTable({ listings, sources, onSave }: Props) {
+export function ListingsTable({ listings, sources, onSave, searching = false, onClear }: Props) {
   const layout = useLayout();
+  if (listings.length === 0 && searching) {
+    return (
+      <div className="flex flex-col items-center gap-4 px-6 py-12">
+        <p className="m-0 text-base text-ink-dim">No listings match.</p>
+        <Button onClick={onClear}>Clear search</Button>
+      </div>
+    );
+  }
   if (listings.length === 0) {
     return (
       <p className="px-6 py-12 text-center text-base text-ink-dim">

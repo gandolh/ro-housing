@@ -104,7 +104,7 @@ export interface ListingWithHistory extends ListingRow {
   history: { observed_at: number; price_eur: number | null }[];
 }
 
-export type ListingSort = "newest" | "priceAsc" | "priceDesc" | "ppsqmAsc";
+type ListingSort = "newest" | "priceAsc" | "priceDesc" | "ppsqmAsc";
 
 export interface ListingQuery {
   q?: string;

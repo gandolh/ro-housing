@@ -99,7 +99,7 @@ Listings, Saved and Sources stay Base UI `Tabs` with every panel `keepMounted`. 
 
 ### Head band
 
-Each island starts with a head band on `panel-alt`, ruled below. Listings: Refresh, the source control, sort, order, the source-health line and the count. Saved: the link field and Fetch details, then the hint, the sort and the count. Sources: Save, Discard, the health line and `7 of 10 enabled`. On a phone the bands stack (Listings takes two rows; Sources one 48 px row of Save, Discard and the count).
+Each island starts with a head band on `panel-alt`, ruled below. Listings: the search (a Search box and Max price on the first row, Rooms 1, 2, 3 and 4+ as toggles, the source control and one sort on the second, then the count and Refresh at its end, the source-health line below). On a phone the search box and the max price each take a row and the filters wrap under them at 48 px. Saved: the link field and Fetch details, then the hint, the sort and the count. Sources: Save, Discard, the health line and `7 of 10 enabled`. On a phone the bands stack (Listings stacks the search and its filters; Sources one 48 px row of Save, Discard and the count).
 
 ### Source health
 
@@ -111,6 +111,9 @@ The source control lists each site with its last run. A source that failed shows
 - Widths: the full table from 1200 px; from 960 to 1199 the table with Location under the title, History narrower and Save icon-only; two-column cards from 640 to 959; one column below 640. Saved draws its table from 1200 and cards below.
 - `new`: an ochre dot and the word, on a row first seen two days ago or less (the day count the Age column shows, `isNew` in `lib/format.ts`).
 - Stale rows (not found by their source's last refresh) are dimmed to `ink-dim`, 4.5:1 or better, and carry a hollow ring before the Age. The foot key says so: `Dimmed: not found by its source’s last refresh.` and `new: first seen 2 days ago or less. A row can be both new and dimmed.`
+- Gone listings (`gone_at`) aren't listed at all; with nothing matching the table area says `No listings match.` with a `Clear search` button.
+- The `+TVA` marker sits under the price and the €/m² in the table, and beside them on phone cards.
+- The rooms toggles are square, ruled cells joined side by side; a pressed one is ink on paper inverted (ink ground, paper text, bold).
 - Phone cards lead with the price (18 px bold), then the title, then fixed rows (rooms, m², age; location and source), with a 48 px Save.
 
 ### Saved and Sources
