@@ -84,7 +84,7 @@ api/src/scrape/sources.json: [{ id, url }] in run order, each id checked against
         ▼
 For each source, one after the other (run.ts):
    adapter.scrape(url, signal) → ScrapedListing[]; a throw becomes { ok: false, error }
-   POST <RO_HOUSING_URL>/api/import, one request per source (post.ts), complete: false,
+   POST <RO_HOUSING_URL>/api/import, one request per source (post.ts), complete when the paging loop ran out of new listings,
      text = raw.snippet; the first request waits up to 90 s (the API wakes), the others 30 s
    200 → a line "ok" or "EMPTY"; 400 or 413 → "REFUSED"; 401, 404, 5xx, no answer → stop, exit 3
         │

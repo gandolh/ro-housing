@@ -8,11 +8,42 @@ Every site adapter exports an object matching `Adapter` in `api/src/adapters/typ
 {
   id: string,             // 'imobiliare' | 'storia' | ...
   displayName: string,
-  scrape(searchUrl: string): Promise<ScrapedListing[]>
+  scrape(searchUrl: string): Promise<ScrapedListing[]>,
+  pageUrl?(searchUrl: string, page: number): string,  // page 2 and up
+  wholeFeed?: boolean                                 // one document is the whole result
 }
 ```
 
-`scrape` takes a search-results URL and returns one row per listing visible on that page. Pagination is *optional and best-effort* — if it's cheap (a `?page=N` query param), follow up to a few pages; if it requires JS interaction beyond what we want, just return page 1.
+`scrape` takes a search-results URL and returns one row per listing visible on that page. It reads one page; the paging
+loop is `readSearch()` in `api/src/scrape/run.ts`.
+
+### Paging and `complete`
+
+An adapter that knows its site's paging gives `pageUrl(searchUrl, n)`, the address of page `n` (2 and up). The loop
+reads page 1, then page 2 and on, with 2 s between two pages of one site, and stops:
+
+- when a page adds no listing the run has not seen yet (sites often answer a page past the end with the last page or
+  the first): the run is `complete`;
+- after page 10 (about 300 listings a source), or when the adapter has no `pageUrl`: the run is not `complete`;
+- when page 2 or later throws (some sites answer 404 past the last page): the run keeps what it read as `ok` and not
+  `complete`, so nothing is marked gone on a guess. A throw on page 1 fails the source;
+- when page 1 is empty: not `complete`, and page 2 is not asked for.
+
+An adapter with `wholeFeed: true` is `complete` after its one request: the RSS feed. The server marks a source's
+missing listings gone only after an ok, complete run that stored at least one listing ([refresh.md](refresh.md)).
+A page cap per run means a broken next link cannot loop.
+
+| Source | Paging | Run |
+| --- | --- | --- |
+| storia.ro | `?page=N` | complete |
+| imobiliare.ro (RSS) | one document | complete |
+| foxfort.ro, blitz.ro, agentie-imobiliare-timisoara.ro, apostuestate.ro, primum.ro, districtestate.ro | pattern not found yet: no `pageUrl` | never complete |
+| hitchmosher.ro | off | never complete |
+
+The six sites without a `pageUrl` stay incomplete until someone finds each pattern (read its `robots.txt` first; where
+it allows AI input, two plain requests, page 1 and page 2, are enough), keeps the pages as trimmed fixtures with no agent
+names or phone numbers and adds `pageUrl` and its test. storia.ro has a made-up fixture-free test only, since its
+`robots.txt` says `ai-input=no`.
 
 A `ScrapedListing` is intentionally permissive — every field except `sourceUid`, `url`, and `raw` is optional. Adapters surface what they can parse; the upsert tolerates nulls. `raw` is the full parsed row as a JSON object, kept for debugging when fields go missing.
 
