@@ -94,3 +94,22 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): "a button that gives a prompt to refresh the database ... somehow agentic using personal
   subscription". The controller's calls: a copied prompt over a file or a `claude -p` script, the prompt's contents, and
   the label marked above.
+
+## Outcome (2026-12-02)
+
+Built. Refresh prompt sits before Refresh in the Listings head band and opens "Refresh from your computer": the prompt in
+a read-only textarea and a Copy button (`navigator.clipboard.writeText`; a throw selects the text and shows "Press
+Ctrl+C to copy."). The text comes from `web/src/lib/refreshPrompt.ts`: the applied search, the results address
+(`window.location.origin`, `appBase()` and the search's query), the latest run and each source that has run. The token
+never appears. `npm run check` exit 0.
+
+Checks on the dev app (scratch database and account, ports 3198 and 5198, both stopped): the search in the address was
+`girocului`, rooms 2 and 3, max 110000. Copy was checked by granting clipboard permissions to the headless browser's
+context, pressing Copy and reading `navigator.clipboard.readText()` back: it equalled the textarea and carried the
+search and the dev origin. That stands in for pasting into a text editor.
+
+Deviations: on a phone the count, Refresh prompt and Refresh no longer fit one row, so the count takes a row and the two
+buttons share the next (`ListingsPage.tsx`); the phone button text is `text-base`, not `text-lg`. A chosen source reads
+by display name and 4 rooms as "4+". The sample's date format is local time. Shots:
+[verify/2026-12-02-refresh-prompt/](../../verify/2026-12-02-refresh-prompt/) (dialog at 1280 light and 390 dark, the
+head band beside them).

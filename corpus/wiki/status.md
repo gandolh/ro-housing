@@ -34,6 +34,8 @@ listings gone. See [log.md](../log.md).
 
 Brief 40 (2026-12-02): the Listings tab is a search (words, max price, rooms, source, one sort; the address keeps it; gone rows hidden). It needs a `server` and `deploy` rollout (`node cli.ts ro-housing all`); see [log.md](../log.md).
 
+Brief 41 (2026-12-02): Listings has a Refresh prompt button; its dialog holds a copyable prompt for Claude Code (search, results link, each source's last run, the command, no token). Web only: `node cli.ts ro-housing deploy`; see [log.md](../log.md).
+
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 
 ## By area

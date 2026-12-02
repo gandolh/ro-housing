@@ -508,3 +508,10 @@ The tab opens on a search: words (accents and case ignored, over the title, loca
 address and `localStorage`. The three rulings of the approved redesign it overrides are in
 [docs/decisions.md](../docs/decisions.md). `+TVA` no longer overprints the €/m² cell on Listings. Deploy:
 `node cli.ts ro-housing all`. See [briefs/done/40-the-listings-tab-is-a-search.md](briefs/done/40-the-listings-tab-is-a-search.md).
+
+## [2026-12-02] done | Brief 41: a Refresh prompt button hands Claude Code a ready prompt
+
+Listings has a Refresh prompt button that opens a dialog with a prompt for Claude Code: the search on screen, the
+results link, each source's last run and the command, never the token, with a Copy button. Web only; Refresh stays until
+brief 43. Deploy: `node cli.ts ro-housing deploy`. See
+[briefs/done/41-a-refresh-prompt-button.md](briefs/done/41-a-refresh-prompt-button.md).
