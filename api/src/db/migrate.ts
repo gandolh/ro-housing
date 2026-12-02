@@ -4,6 +4,8 @@ const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
   { table: "listings", column: "price_plus_vat", type: "INTEGER" },
   { table: "saved", column: "price_plus_vat", type: "INTEGER" },
   { table: "sources", column: "last_run_count", type: "INTEGER" },
+  { table: "listings", column: "gone_at", type: "INTEGER" },
+  { table: "listings", column: "card_text", type: "TEXT" },
 ];
 
 export function addMissingColumns(db: Database.Database): void {
@@ -13,4 +15,15 @@ export function addMissingColumns(db: Database.Database): void {
       db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
     }
   }
+}
+
+export function backfillCardText(db: Database.Database): number {
+  return db
+    .prepare(
+      `UPDATE listings
+       SET card_text = substr(json_extract(raw_json, '$.snippet'), 1, 1000)
+       WHERE card_text IS NULL
+         AND CASE WHEN json_valid(raw_json) THEN json_type(raw_json, '$.snippet') = 'text' ELSE 0 END`,
+    )
+    .run().changes;
 }

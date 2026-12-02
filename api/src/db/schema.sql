@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS listings (
   first_seen   INTEGER NOT NULL,
   last_seen    INTEGER NOT NULL,
   raw_json     TEXT,
+  gone_at      INTEGER,
+  card_text    TEXT,
   UNIQUE (source_id, source_uid)
 );
 

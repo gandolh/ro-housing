@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADAPTER_REGISTRY } from "../adapters/index.ts";
 import { databasePath } from "../config.ts";
-import { addMissingColumns } from "./migrate.ts";
+import { addMissingColumns, backfillCardText } from "./migrate.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DB_PATH = databasePath();
@@ -38,4 +38,10 @@ if (currentVersion < 1) {
     applyDefaults.run(id);
   }
   db.pragma("user_version = 1");
+}
+if (currentVersion < 2) {
+  db.transaction(() => {
+    backfillCardText(db);
+    db.pragma("user_version = 2");
+  })();
 }

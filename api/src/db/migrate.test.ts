@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { addMissingColumns } from "./migrate.ts";
+import { addMissingColumns, backfillCardText } from "./migrate.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SCHEMA = readFileSync(join(here, "schema.sql"), "utf8");
@@ -69,5 +69,75 @@ describe("addMissingColumns", () => {
     expect(() => addMissingColumns(fresh)).not.toThrow();
     expect(columns(fresh, "listings").filter((c) => c === "price_plus_vat")).toHaveLength(1);
     expect(columns(fresh, "saved").filter((c) => c === "price_plus_vat")).toHaveLength(1);
+  });
+});
+
+describe("gone_at, card_text and the card text backfill", () => {
+  const BEFORE_IMPORT = SCHEMA.split("\n")
+    .filter((line) => !line.includes("gone_at") && !line.includes("card_text"))
+    .join("\n");
+
+  function oldDatabase(): Database.Database {
+    const db = new Database(":memory:");
+    db.exec(BEFORE_IMPORT);
+    db.exec(`INSERT INTO sources (id, display_name) VALUES ('storia', 'storia.ro')`);
+    const insert = db.prepare(
+      `INSERT INTO listings (source_id, source_uid, url, price_eur, first_seen, last_seen, raw_json)
+       VALUES ('storia', ?, ?, 92033, 1, 2, ?)`,
+    );
+    insert.run(
+      "snippet",
+      "https://www.storia.ro/ro/oferta/a",
+      JSON.stringify({ snippet: "2 camere, Circumvalațiunii" }),
+    );
+    insert.run("long", "https://www.storia.ro/ro/oferta/b", JSON.stringify({ snippet: "x".repeat(1500) }));
+    insert.run("none", "https://www.storia.ro/ro/oferta/c", JSON.stringify({}));
+    insert.run("number", "https://www.storia.ro/ro/oferta/d", JSON.stringify({ snippet: 42 }));
+    insert.run("broken", "https://www.storia.ro/ro/oferta/e", "{not json");
+    insert.run("null", "https://www.storia.ro/ro/oferta/f", null);
+    return db;
+  }
+
+  const cardTexts = (db: Database.Database) =>
+    Object.fromEntries(
+      (
+        db.prepare("SELECT source_uid, card_text FROM listings").all() as {
+          source_uid: string;
+          card_text: string | null;
+        }[]
+      ).map((r) => [r.source_uid, r.card_text]),
+    );
+
+  it("adds both columns to a database of the old shape and keeps its rows", () => {
+    const db = oldDatabase();
+    expect(columns(db, "listings")).not.toContain("gone_at");
+    expect(columns(db, "listings")).not.toContain("card_text");
+    db.exec(SCHEMA);
+    addMissingColumns(db);
+    expect(columns(db, "listings")).toEqual(expect.arrayContaining(["gone_at", "card_text"]));
+    expect(db.prepare("SELECT COUNT(*) AS n FROM listings WHERE gone_at IS NULL AND price_eur = 92033").get()).toEqual({
+      n: 6,
+    });
+  });
+
+  it("fills card_text from the stored snippet, cut to 1,000 characters, and skips rows without a text one", () => {
+    const db = oldDatabase();
+    db.exec(SCHEMA);
+    addMissingColumns(db);
+    expect(backfillCardText(db)).toBe(2);
+    const texts = cardTexts(db);
+    expect(texts.snippet).toBe("2 camere, Circumvalațiunii");
+    expect(texts.long).toHaveLength(1000);
+    expect([texts.none, texts.number, texts.broken, texts.null]).toEqual([null, null, null, null]);
+  });
+
+  it("leaves a card text already there alone, so a second run changes nothing", () => {
+    const db = oldDatabase();
+    db.exec(SCHEMA);
+    addMissingColumns(db);
+    db.prepare("UPDATE listings SET card_text = 'from an import' WHERE source_uid = 'snippet'").run();
+    expect(backfillCardText(db)).toBe(1);
+    expect(backfillCardText(db)).toBe(0);
+    expect(cardTexts(db).snippet).toBe("from an import");
   });
 });
