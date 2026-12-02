@@ -4,8 +4,8 @@
 
 ```
 ro-housing/
-  api/             Fastify backend. /api/sources, /api/listings, /api/refresh, /api/saved, /api/issues,
-                   /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
+  api/             Fastify backend. /api/sources, /api/listings, /api/refresh, /api/import, /api/saved,
+                   /api/issues, /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
   web/             React + Vite frontend at /ro-housing/. Talks to the API at /ro-housing-api.
   infrastructure/  The container for the VPS: Dockerfile and docker-compose.yml.
   data/            SQLite file (ro-housing.db) lives here. Gitignored.
@@ -29,7 +29,9 @@ Every request passes three guards before a route runs, in this order (`api/src/a
 3. **Session** (`plugins/auth.ts`, the vendored ward-auth plugin): every `/api` route but `GET /api/health` needs the
    `ro_housing_session` cookie (HttpOnly, path `/ro-housing-api`); without it, 401. Sign-in is
    `POST /auth/login` with a local account made by `npm run seed`, or "Sign in with Ward" when the
-   `WARD_OIDC_*` settings are set. No sign-up route, no rename. A session may write.
+   `WARD_OIDC_*` settings are set. No sign-up route, no rename. A session may write. One exception:
+   `POST /api/import` skips the session when its `Authorization: Bearer` matches `RO_HOUSING_IMPORT_TOKEN`
+   ([The import](#the-import)); the token opens no other route.
 
 The accounts and sessions are ward-auth's own `auth_*` tables in the app's SQLite file. In the
 browser, `AuthGate.tsx` shows the login page until the session hook says signed in; any API call
@@ -52,8 +54,8 @@ For each source where enabled=1 AND search_url IS NOT NULL (sequential, not para
    call adapter.scrape(searchUrl) → ScrapedListing[]
    inside try/catch:
      for each scraped row:
-       upsert into listings (on conflict bumps last_seen + updates fields)
-       append a price_history row
+       upsertListing(): on conflict bumps last_seen, updates the fields, clears gone_at
+       a price_history row only for a new listing or a changed price
    write last_run_at + last_run_ok (+ last_run_count when it worked) on the source
         │
         ▼
@@ -62,6 +64,39 @@ Respond with { perSource: [{ id, ok, count, errorMsg?, warning? }] }
 ```
 
 Sequential on purpose — running 8 scrapers in parallel would amplify our visible request pattern and tank our chances against anti-bot heuristics. Refresh takes a few seconds longer; nobody cares.
+
+## The import
+
+`POST /api/import` is the way in for a refresh run on the owner's computer (the design record is
+[corpus/wiki/rethink-2026-12.md](../corpus/wiki/rethink-2026-12.md); the rulings are in [decisions.md](decisions.md),
+"Listings come in through an import"). It exists only when `RO_HOUSING_IMPORT_TOKEN` is set.
+
+```
+The owner's computer runs the adapters, one source at a time
+        │
+        ▼
+POST /ro-housing-api/api/import      Authorization: Bearer <RO_HOUSING_IMPORT_TOKEN>
+   { source: { id, displayName }, ok, complete, error?, listings: [{ sourceUid, url, title?, priceEur?,
+     pricePlusVat?, rooms?, sqm?, location?, text?, raw? }] }
+        │
+        ├─ auth.ts: the bearer matches (SHA-256 of both, timingSafeEqual), so the session is skipped;
+        │  else the session check answers 401
+        ├─ the route's own onRequest checks the bearer again: 401 for a session without it
+        ├─ bodyLimit 5 MB (413); the zod schema checks the shape (400)
+        ▼
+One transaction (features/import/store.ts):
+   upsert the source row from the body (a new id gets its row, unticked)
+   ok false → write last_run_at, last_run_ok = 0, and stop
+   for each listing: skip it if its URL is not http or https or its id is empty;
+     store a number out of range empty, cut long text; upsertListing()
+   ok, complete and at least one stored → gone_at = now on this source's listings missing from the batch
+   write last_run_at, last_run_ok = 1, last_run_count = the listings stored
+        │
+        ▼
+Respond with { returned, inserted, updated, priceChanges, gone, skipped }
+```
+
+`GET /api/listings` still returns gone rows; the search screen hides them.
 
 ## Saving one listing (the Saved tab)
 
@@ -126,9 +161,9 @@ A second Fetch details rebuilds the whole draft, so when the open draft has edit
 Four tables. See `api/src/db/schema.sql` for the canonical version.
 
 - **sources** — one row per adapter we've implemented. Seeded at boot from the adapter registry. Carries the user-pasted `search_url`, an `enabled` flag, and the last-run audit fields: when, whether it worked, and (since 2026-11-04) `last_run_count`, how many listings a run that worked returned.
-- **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape.
+- **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape. Since 2026-12-02 two more columns: `gone_at`, set when a complete import no longer saw the listing and cleared when it is seen again (nothing is deleted), and `card_text`, the card's text for the search, which the import sends as `text` and Refresh takes from the adapter's snippet; a one-off backfill under `user_version` 2 filled it from `raw_json`'s `snippet`.
 - **saved** — apartments the user saved from a link (session 5). One row per normalized URL (`UNIQUE`). The columns hold what the user confirmed; `raw_json` holds what the page said at fetch time (the draft, which layer filled each field, the description) and `fetched_at` when. Never touched by Refresh, never linked to `listings`.
-- **price_history** — append-only. One row per (listing, observation). Primary key is the composite, so re-running refresh in the same millisecond is a no-op.
+- **price_history** — append-only. Since 2026-12-02 one row per price change: a new listing, or a price that differs from the listing's latest row (it was one row per Refresh). Primary key is (listing, observed_at), so a second row in the same millisecond is a no-op.
 
 `listings` and `saved` both have `price_plus_vat` (2026-10-27): 1 when the page gave the price before VAT ("+ TVA"), and the tables then show "+TVA" beside the price and the €/m². It is NULL on rows from before the column. Columns added after the first release are listed in `db/migrate.ts`, which adds each one to an existing database at boot when it is missing.
 
@@ -155,7 +190,7 @@ Each of these is a category of complexity the user explicitly opted out of in sc
 - `api/src/app.ts` — `buildApp(config, { wicket, server })`: the zod compilers, the plugins in order (errors, Host, Origin, sign-in), then the features. It never listens.
 - `api/src/plugins/` — what every route inherits, each in `fastify-plugin`: `errors.ts` (the one error handler, `{ error: string }`), `host-guard.ts` (DNS rebinding) and `origin-guard.ts` (other websites; there is no CORS), `auth.ts` (the vendored ward-auth plugin) and `accounts.ts` (the accounts on the app's database, which `seed.ts` also uses).
 - `api/src/seed.ts` — the script that makes a local account.
-- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources`, `listings`, `issues`, `refresh` and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
+- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources`, `listings`, `issues`, `refresh`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks) and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
 - `api/vendor/ward/`, `web/vendor/ward/` — the vendored ward-auth library (a generated copy; upgrade it with the wzd_auth repo's vendoring script, never by hand).
 - `api/src/db/` — schema, connection (opened when the module loads), `migrate.ts` (columns added after the first release). No ORM.
 - `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`. Not a feature: `db/` seeds the sources from its registry and `refresh` runs it.

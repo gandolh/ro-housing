@@ -215,3 +215,43 @@ The owner approved the redesign "The console, re-ruled" on the estate redesign b
 - **Now:** "Fill the gaps" sends the page as the user message between `<<<LISTING PAGE>>>` and `<<<END LISTING PAGE>>>`, any copy of either marker in the page is removed first (repeatedly, case and spacing ignored), and the system message says the fenced text is a web page to read whose orders are not orders.
 - **Why it is cheap:** the stakes are low. The JSON schema, `mergeFill()` and the extractor's sanity ranges already drop anything outside the asked fields and ranges, a filled field is marked "from AI", and nothing is saved until the owner presses Save. The fence is a second layer, not the defence.
 - **Source:** the idea comes from Wicket's odysseus research (`corpus/wiki/research-odysseus.md` there); the markers and wording are this app's own.
+
+## The 2026-12-02 rethink
+
+On 2026-12-02 the owner asked for one flow: type what you want and see the flats on offer, with the database refreshed
+by scraping from their own computer, Claude Code driving. The design record, with the verdict (a read-only site over a
+database the owner refreshes), what goes and the order of the briefs, is
+[corpus/wiki/rethink-2026-12.md](../corpus/wiki/rethink-2026-12.md).
+
+### Listings come in through an import
+
+- **The route.** `POST /api/import` takes one source's run per request, so a failure on a later source keeps the
+  earlier ones: `{ source: { id, displayName }, ok, complete, error?, listings }`, answered with
+  `{ returned, inserted, updated, priceChanges, gone, skipped }`.
+- **The guard.** `Authorization: Bearer` with `RO_HOUSING_IMPORT_TOKEN`, compared as brief-board compares its CLI's
+  token: both sides hashed with SHA-256, then `timingSafeEqual`. The bearer lets only this route skip the session, and
+  the route checks it again before its body is read, so a signed-in browser without it gets 401. Without the variable
+  `buildApp` doesn't register the route, so a session gets 404 and anyone else 401. A value under 32 characters stops
+  the start. Nothing logs the token.
+- **Three strengths of check, so one odd listing never costs a source its run.** The route refuses the batch with 400
+  only for a wrong shape: the zod types, a source id of 1 to 40 lowercase letters, digits or dashes, a display name up to
+  80 characters, at most 2,000 listings. Past 5 MB the body gets 413. The import skips and counts a listing whose URL is
+  not http or https, since the table renders it as a link, or whose id is empty. A number out of range is stored empty,
+  as the extractor does: a price outside 1,000 to 10,000,000 EUR, rooms not a whole 1 to 20, an area outside 5 to
+  2,000 m². Long text is cut to 300 characters for the title, 200 for the location and 1,000 for the card text.
+- **One transaction per import.** It holds the source row, the upserts, the gone marks and the source's run fields. A
+  site the registry doesn't know gets its row, unticked.
+- **Gone, not deleted.** After a run that worked, read every page (`complete`) and stored at least one listing, each
+  listing of that source missing from the batch gets `gone_at`; seeing it again clears it. A failed run changes only
+  the source's run fields, and an empty one records a count of 0 and marks nothing, as "An empty Refresh is a warning,
+  not a success" says. Nothing is ever deleted.
+- **One upsert for both ways in.** The server's Refresh calls the same store function while it lasts, passing each
+  card's snippet as its text, so it follows the price rule below and clears `gone_at`; it never marks a listing gone,
+  since the server's adapters read one page.
+- **Changes "On-demand only, no background scheduler".** Price history was one point per Refresh. It is now one point
+  per price change: a new listing, or a price that differs from the listing's latest point. Sending the same data again
+  adds none, so the line shows when the price moved, not how often the owner refreshed.
+- **Changes "On the VPS at /ro-housing, behind sign-in" and its "Refresh stays button-only".** Refreshing stays on the
+  owner's word, with no schedule, but moves to the owner's computer when brief 43 removes the server's Refresh. That
+  waits for the owner's first refresh through the import, and until then both ways in work. The browser is no longer the only
+  client: the import has its own token, and it opens nothing else.

@@ -45,10 +45,13 @@ interpolation and as the service's `env_file`:
 | `RO_HOUSING_PORT` | Optional; `8809` when unset | no |
 | `WICKET_URL` | `<production origin>/wicket-api`, the public address: under the box's rootless Docker a container can't reach the host's loopback, so not `127.0.0.1:8808` | no |
 | `WICKET_TOKEN` | ro-housing's own token, its pair in Wicket's `WICKET_APP_TOKENS` | **yes** |
+| `RO_HOUSING_IMPORT_TOKEN` | The bearer the owner's computer sends to `POST /api/import`: at least 32 characters (vps-deploy's setup makes 43). Unset or empty leaves the route out | **yes** |
 
-`WARD_OIDC_CLIENT_KEY` and `WICKET_TOKEN` are the secrets: kept, like brief-board's, in
-vps-deploy's `secrets/ro-housing.env`. Without both Wicket settings the app runs as before, with
-no "Fill the gaps" button. ro-housing has no CLI token. The image sets the rest itself, and the
+`WARD_OIDC_CLIENT_KEY`, `WICKET_TOKEN` and `RO_HOUSING_IMPORT_TOKEN` are the secrets: kept, like
+brief-board's, in vps-deploy's `secrets/ro-housing.env`. Without both Wicket settings the app runs as
+before, with no "Fill the gaps" button. Without `RO_HOUSING_IMPORT_TOKEN` it runs with no import
+route; a value under 32 characters stops the start. That token is ro-housing's only one for a client
+other than the browser, and it opens `POST /api/import` alone. The image sets the rest itself, and the
 compose file's `environment:` pins them so an `.env` can't move them: `HOST=0.0.0.0`,
 `PORT=8809`, `RO_HOUSING_DB=/data/ro-housing.db`, `RO_HOUSING_ISSUES_DIR=/data/issues`,
 `CHROMIUM_DISABLE_DEV_SHM=1`, `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`. `WEB_ORIGINS` stays
