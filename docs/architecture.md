@@ -6,6 +6,7 @@
 ro-housing/
   api/             Fastify backend. /api/sources, /api/listings, /api/refresh, /api/import, /api/saved,
                    /api/issues, /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
+                   src/scrape/ is `npm run refresh`, which runs on the owner's computer and never ships.
   web/             React + Vite frontend at /ro-housing/. Talks to the API at /ro-housing-api.
   infrastructure/  The container for the VPS: Dockerfile and docker-compose.yml.
   data/            SQLite file (ro-housing.db) lives here. Gitignored.
@@ -42,6 +43,9 @@ Two independent npm packages, each with its own lockfile. No workspaces — `npm
 
 ## Request flow
 
+The server's Refresh, until brief 43 removes it; [Refreshing from the owner's computer](#refreshing-from-the-owners-computer)
+is the way that replaces it.
+
 ```
 User clicks Refresh in web/
         │
@@ -64,6 +68,32 @@ Respond with { perSource: [{ id, ok, count, errorMsg?, warning? }] }
 ```
 
 Sequential on purpose — running 8 scrapers in parallel would amplify our visible request pattern and tank our chances against anti-bot heuristics. Refresh takes a few seconds longer; nobody cares.
+
+## Refreshing from the owner's computer
+
+`npm run refresh` at the repo root runs `api/src/scrape/refresh.ts` with tsx ([refresh.md](refresh.md) has the
+flags, the output and the runbook Claude Code follows).
+
+```
+loadRefreshConfig(): RO_HOUSING_URL and RO_HOUSING_IMPORT_TOKEN from the environment,
+   else ~/.config/ro-housing/env, else http://127.0.0.1:3000 and no token (never the repo's .env)
+        │
+        ▼
+api/src/scrape/sources.json: [{ id, url }] in run order, each id checked against adapters/index.ts
+        │
+        ▼
+For each source, one after the other (run.ts):
+   adapter.scrape(url, signal) → ScrapedListing[]; a throw becomes { ok: false, error }
+   POST <RO_HOUSING_URL>/api/import, one request per source (post.ts), complete: false,
+     text = raw.snippet; the first request waits up to 90 s (the API wakes), the others 30 s
+   200 → a line "ok" or "EMPTY"; 400 or 413 → "REFUSED"; 401, 404, 5xx, no answer → stop, exit 3
+        │
+        ▼
+The total, "5 ok, 1 empty, 1 failed."; exit 0, or 1 when a source failed, came back empty or was refused
+```
+
+`--dry-run` prints each run as a JSON line instead of posting it, and `--from <file>` posts such a file without
+scraping. `api/tsconfig.build.json` leaves `src/scrape` out, so the image never holds the command.
 
 ## The import
 
@@ -185,15 +215,16 @@ Each of these is a category of complexity the user explicitly opted out of in sc
 
 ## What lives where
 
-- `api/src/server.ts` — the process: loads `.env` (`loadEnvFile()` in `config.ts`), imports the app after it, reads the settings, builds the app, listens, and closes with `close-with-grace` (the app, then the browser). In development tsx runs it as TypeScript; `npm run build` compiles `src/` to `api/dist/` with `tsc -p tsconfig.build.json` (tests, `testing/` and fixtures left out, `db/schema.sql` copied), and the container runs `node dist/server.js`. Only this file listens.
-- `api/src/config.ts` — the one reader of the environment: `loadConfig()` names every bad variable, and `databasePath()`, `issuesDir()`, `loadSeedConfig()` and `loadEnvFile()` sit beside it.
+- `api/src/server.ts` — the process: loads `.env` (`loadEnvFile()` in `config.ts`), imports the app after it, reads the settings, builds the app, listens, and closes with `close-with-grace` (the app, then the browser). In development tsx runs it as TypeScript; `npm run build` compiles `src/` to `api/dist/` with `tsc -p tsconfig.build.json` (tests, `testing/`, `scrape/` and fixtures left out, `db/schema.sql` copied), and the container runs `node dist/server.js`. Only this file listens.
+- `api/src/config.ts` — the one reader of the environment: `loadConfig()` names every bad variable, and `databasePath()`, `issuesDir()`, `loadSeedConfig()` and `loadEnvFile()` sit beside it, with `loadRefreshConfig()` and `invocationDir()` for `npm run refresh`.
 - `api/src/app.ts` — `buildApp(config, { wicket, server })`: the zod compilers, the plugins in order (errors, Host, Origin, sign-in), then the features. It never listens.
 - `api/src/plugins/` — what every route inherits, each in `fastify-plugin`: `errors.ts` (the one error handler, `{ error: string }`), `host-guard.ts` (DNS rebinding) and `origin-guard.ts` (other websites; there is no CORS), `auth.ts` (the vendored ward-auth plugin) and `accounts.ts` (the accounts on the app's database, which `seed.ts` also uses).
 - `api/src/seed.ts` — the script that makes a local account.
 - `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources`, `listings`, `issues`, `refresh`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks) and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
 - `api/vendor/ward/`, `web/vendor/ward/` — the vendored ward-auth library (a generated copy; upgrade it with the wzd_auth repo's vendoring script, never by hand).
 - `api/src/db/` — schema, connection (opened when the module loads), `migrate.ts` (columns added after the first release). No ORM.
-- `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`. Not a feature: `db/` seeds the sources from its registry and `refresh` runs it.
+- `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`, then a line in `scrape/sources.json`. Not a feature: `db/` seeds the sources from its registry, and both the server's `refresh` and `npm run refresh` run it.
+- `api/src/scrape/` — `npm run refresh`: `refresh.ts` (the entry: arguments, Ctrl+C, closing the browser), `run.ts` (the loop, `--source`, `--dry-run`, `--from`, the summary and the exit code), `post.ts` (the import request), `sources.json` (the search URLs) and `fixtures/sample-run.jsonl` (a made-up `--dry-run` file). It imports the adapters and `config.ts`, never `db/` or a feature, so a run creates no database.
 - `api/src/lib/` — shared infrastructure that imports no Fastify: `fetch.ts` (cookie-aware HTTP over `node:http`/`node:https`: redirects followed by hand, every hop checked, a lookup that connects only to public addresses), `url.ts` (normalize, site name, local-address guard), `playwright.ts` (browser singleton, and the filter that keeps Chromium off local addresses), `normalize.ts` (Romanian price/rooms/m² parsers), `wicket.ts`, `api-prefix.ts`, `error-body.ts`.
 - `api/src/testing/test-app.ts` — a bare Fastify with the compilers and the error handler, for testing a feature alone.
 - `web/src/pages/` — `ListingsPage` (the unified table), `SavedPage` (add by link, the draft, the saved table, the edit dialog) and `SourcesPage` (per-source URL + enable toggle).

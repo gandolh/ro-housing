@@ -12,9 +12,20 @@ Every site adapter exports an object matching `Adapter` in `api/src/adapters/typ
 }
 ```
 
-`scrape` takes a user-pasted search-results URL and returns one row per listing visible on that page. Pagination is *optional and best-effort* — if it's cheap (a `?page=N` query param), follow up to a few pages; if it requires JS interaction beyond what we want, just return page 1.
+`scrape` takes a search-results URL and returns one row per listing visible on that page. Pagination is *optional and best-effort* — if it's cheap (a `?page=N` query param), follow up to a few pages; if it requires JS interaction beyond what we want, just return page 1.
 
 A `ScrapedListing` is intentionally permissive — every field except `sourceUid`, `url`, and `raw` is optional. Adapters surface what they can parse; the upsert tolerates nulls. `raw` is the full parsed row as a JSON object, kept for debugging when fields go missing.
+
+## Where they run
+
+Since 2026-12-02 the adapters run on the owner's computer: `npm run refresh` at the repo root runs every source in
+`api/src/scrape/sources.json`, one after the other, and posts each one's listings to the app's import route
+([refresh.md](refresh.md)). That file holds the search URLs; the command ignores the Sources tab. The server's Refresh
+button still runs them inside `POST /api/refresh`, from the URLs on the Sources tab, until brief 43 removes it. Each
+card's text goes in as the listing's card text, from `raw.snippet`.
+
+The adapters parse the pages. Claude Code runs the command, fixes an adapter that broke and reports; a model never
+reads a page to make listings ([refresh.md](refresh.md), "The runbook").
 
 ## Strategies
 
@@ -24,7 +35,7 @@ For sites whose listing cards are present in the raw HTML response. Use `lib/fet
 
 ### Playwright
 
-For sites where the initial HTML is a SPA shell and listing data only appears after JS runs (storia.ro), or where anti-bot challenges block plain fetch. Open a page, wait for a known listing-grid selector, then either dump `page.content()` into cheerio or query directly through Playwright's locator API.
+For sites where the initial HTML is a SPA shell and listing data only appears after JS runs (storia.ro). A bot check is not a reason to switch a site to Playwright: a site that shows one is blocked (decisions.md, "Blocked means blocked"). Open a page, wait for a known listing-grid selector, then either dump `page.content()` into cheerio or query directly through Playwright's locator API.
 
 Reuse the chromium instance across adapter calls within a single refresh — `lib/playwright.ts` exposes a singleton with a lazy launch and an explicit `closeBrowser()` for shutdown. Since 2026-10-27 a failed launch (Chromium not installed yet) and a browser that disconnects (a crash, the laptop sleeping) clear the singleton, so the next call launches again; before, both kept failing until the API was restarted.
 
@@ -58,7 +69,8 @@ These get filled in as adapters are built. Includes things worth remembering: th
 - **2026-10-16:** plain fetch answered 200 with the full page, search and listing alike. The adapter still uses Playwright; switching it to cheerio would be faster but is untested against the search page's markup.
 - Strategy: Playwright (confirmed 403 on plain fetch + React SPA shell).
 - Search URL pattern: `https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara` (+ `?page=N`).
-- Quirk: Cloudflare + bot signals. Use a stock Playwright chromium with default UA — no extra stealth needed at personal volume in initial testing, but be ready to add `playwright-extra` + stealth plugin if it starts challenging.
+- Quirk: Cloudflare + bot signals. A stock Playwright Chromium passes at personal volume. If storia starts showing a challenge, the source is blocked: no stealth plugin, no other browser (decisions.md, "Blocked means blocked").
+- Its `robots.txt` said `Content-Signal: search=yes, ai-input=no` on 2026-10-28, so when its adapter breaks, Claude Code reports it and doesn't read its pages ([refresh.md](refresh.md), "The runbook", step 4).
 
 ### foxfort.ro
 - Strategy: cheerio (verified server-rendered).
@@ -101,7 +113,9 @@ When a field comes out wrong, add the page's block to a fixture in `api/src/feat
 
 ## When a selector breaks
 
-The expected failure mode. Diagnosis:
+The expected failure mode: `npm run refresh` shows the source as EMPTY, or FAILED with a parse error. Claude Code
+follows [refresh.md](refresh.md), "The runbook", step 4: the site's `robots.txt` first, then one `curl` of the search
+page, a trimmed fixture, a failing adapter test, the fix, and `npm run refresh -- --source <id>`. By hand:
 
 1. Open the search URL in a browser, view source, find a listing card. Note the new class / structure.
 2. Update the adapter's selectors.

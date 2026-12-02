@@ -53,6 +53,7 @@ bad value stops the start with a message naming it.
 | `AUTH_TRUSTED_PROXIES` | empty | Peers whose `X-Forwarded-For` the login lockout believes; only behind a proxy |
 | `WARD_OIDC_ISSUER`, `WARD_OIDC_CLIENT_ID`, `WARD_OIDC_CLIENT_KEY`, `WARD_OIDC_REDIRECT_URI`, `WARD_OIDC_POST_LOGOUT_REDIRECT_URI` | empty | "Sign in with Ward". All or none; the redirect URI must end in `/ro-housing-api/auth/ward/callback`. The key is a secret |
 | `SEED_USERNAME`, `SEED_PASSWORD` | empty | Read by `npm run seed` only; it asks for what is missing |
+| `RO_HOUSING_IMPORT_TOKEN` | empty | Turns on `POST /api/import`, the way `npm run refresh` sends listings in: 32 characters or more. Empty leaves the route out. A secret |
 
 The web app is built for `/ro-housing/`; `RO_HOUSING_BASE` moves it at build time.
 
@@ -63,6 +64,25 @@ The web app is built for `/ro-housing/`; `RO_HOUSING_BASE` moves it at build tim
 3. **Saved.** Paste one listing's link and press Fetch details, or press "save" on a row in Listings. Check the draft, fill the gaps, add a note and press Save. A link that is already saved shows "Already saved" with Edit instead of fetching again.
 
 Nothing runs in the background: the data is as fresh as your last Refresh.
+
+## Refreshing
+
+`npm run refresh` at the repo root runs the scrapers on your computer and sends each source's listings to the app
+through its import route. It replaces the Refresh button, which stays until brief 43. [refresh.md](refresh.md) has the
+flags, the output, the exit codes and the steps Claude Code follows when a source breaks.
+
+It reads two settings from the environment, else from `~/.config/ro-housing/env`, never from the repo's `.env`:
+
+```bash
+RO_HOUSING_URL=https://example.com/ro-housing-api   # the API's address; without it, http://127.0.0.1:3000
+RO_HOUSING_IMPORT_TOKEN=<the API's import token>     # the value in vps-deploy's secrets/ro-housing.env for the VPS
+```
+
+Make the file once and `chmod 600` it. The search URLs live in `api/src/scrape/sources.json`, one per source, in run
+order; the command ignores the Sources tab. To try it against the local API without touching any site, start the API
+with a made-up `RO_HOUSING_IMPORT_TOKEN` of 32 characters or more and run
+`npm run refresh -- --from api/src/scrape/fixtures/sample-run.jsonl` with the same value
+([refresh.md](refresh.md), "Trying it locally").
 
 ## Tests and checks
 
