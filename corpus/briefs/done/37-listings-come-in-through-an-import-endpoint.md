@@ -140,3 +140,33 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): "I can scrape with claude and just insert into the database too, and make it like a
   read-only website if this is a better and easier approach." The verdict (B), the token's name, the route, and the gone
   and price rules are the controller's calls; the reasons are in the design record.
+
+## Outcome
+
+Built 2026-12-02 (4c60508 to 296ca5d), Ready for deploy. It waits on vps-deploy brief 53's setup, which writes the
+token; until then the route is absent and nothing else changes.
+
+- **The route** (`api/src/features/import/`): `routes.ts`, `schema.ts`, and two files beside them, `store.ts` (the
+  one `db.transaction`) and `clean.ts` (the per-listing skip, range and cut rules). `buildApp` registers it only with
+  `RO_HOUSING_IMPORT_TOKEN` set. `plugins/auth.ts` exports `tokenDigest()` and `bearerMatches()` and lets
+  `POST /api/import` past the session only on a matching bearer; the route checks again in its own `onRequest`, before
+  the body is read. Every 401 is `{ error: "unauthorized" }`.
+- **Beyond the brief's letter.** A listing with an empty `sourceUid` is skipped like a bad URL. Optional fields also
+  take `null`, and `displayName` needs at least one character. Text is trimmed before it is cut, and a price is rounded
+  to whole euros. Gone marks need at least one listing stored after the skips, not just one sent, so a batch whose every
+  URL is bad marks nothing. `last_run_count` is the number stored. The server's Refresh passes each card's
+  `raw.snippet` as its text, or every Refresh would empty the backfilled card text.
+- **Without the token** a signed-in session gets 404; a request with no session gets the session check's 401 either
+  way. So the brief's owner check (a bare POST printing 401) can't tell whether the route is there; the end move gives
+  one that can (the bearer and `-d '{}'` print 400).
+- **Tests:** `features/import/routes.test.ts` (20, on `buildApp` with `:memory:`: every case in step 6, plus a non-bearer
+  header, the token on other routes, 2,001 listings, a bad source id or name, 413 past 5 MB, a 2 MB batch taken, a
+  rollback when one insert fails, and no token in the log), `features/listings/store.test.ts` (7),
+  `db/migrate.test.ts` (3 more: both columns on an old database, the backfill, a second run a no-op),
+  `config.test.ts` (unset, empty, short, good).
+- **Checks:** `npm run check` exit 0 at 296ca5d. The acceptance curls on the dev API (scratch database, a made-up
+  32-character token): inserted 2, then inserted 0 and priceChanges 0, 401 without the bearer or with a wrong one, 401
+  for the token on `GET /api/listings`, and the token absent from the log. One extra commit (23bba9e) fixed the test's
+  types, which vitest had run green.
+- **For brief 38:** the shared upsert is `upsertListing()` (was `upsertListingWithSnapshot()`); `.env.example` doesn't
+  name `RO_HOUSING_IMPORT_TOKEN` yet.

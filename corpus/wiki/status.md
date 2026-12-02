@@ -22,6 +22,8 @@ Brief 32 (the colour mode kept under `ro-housing.theme`, the bare `theme` read o
 The rethink (2026-12-02): [rethink-2026-12.md](rethink-2026-12.md) records the verdict (a read-only site refreshed from
 the owner's computer through an import), the drop list and briefs 37 to 46 (the owner chose a star over the Saved tab
 the same day).
+Brief 37 (`POST /api/import`, token-guarded, with `gone_at` and `card_text`) was built on 2026-12-02 and awaits a
+deploy (`server`) after vps-deploy 53's setup writes `RO_HOUSING_IMPORT_TOKEN`; see [log.md](../log.md).
 
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 

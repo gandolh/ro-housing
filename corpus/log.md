@@ -467,3 +467,16 @@ command into a third npm project, `scraper/`, so the API image drops Chromium. T
 question: "Blocked means blocked" stands, and imobiliare.ro stays the RSS feed alone. Both are closed in
 [wiki/open-questions.md](wiki/open-questions.md). Other repos: vps-deploy 53 (the import token, before 37 deploys),
 vps-deploy 54 (the stack's clean-ups after 42, 45 and 46), wicket 24 (its docs stop naming ro-housing as a caller).
+
+## [2026-12-02] done | Brief 37: Listings come in through a token-guarded import endpoint
+
+`POST /api/import` takes one source's run per request, behind `Authorization: Bearer` with `RO_HOUSING_IMPORT_TOKEN`
+(SHA-256 and `timingSafeEqual`, as brief-board does; checked in the auth plugin and again by the route). Without the
+variable the route is absent; under 32 characters stops the start. The zod schema refuses a wrong shape (400), the body
+limit is 5 MB, a non-http(s) URL or an empty id is skipped and counted, numbers out of range are stored empty and long
+text is cut. One transaction per import: the source row, the shared `upsertListing()` (a price point only on a new
+listing or a changed price), gone marks after an ok and complete run that stored at least one listing, and the run
+fields. `listings` gains `gone_at` and `card_text`, backfilled from the snippet under `user_version` 2. The server's
+Refresh shares the upsert. `docs/decisions.md` opens "The 2026-12-02 rethink". Ready for deploy after vps-deploy 53:
+`node cli.ts ro-housing server`. See
+[briefs/done/37-listings-come-in-through-an-import-endpoint.md](briefs/done/37-listings-come-in-through-an-import-endpoint.md).
