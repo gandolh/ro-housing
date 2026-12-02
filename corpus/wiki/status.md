@@ -28,6 +28,10 @@ Brief 38 (`npm run refresh` on the owner's computer, `api/src/scrape/`, `docs/re
 no deploy. Its first live run is an owner step, after 37 is live: the settings file `~/.config/ro-housing/env`, the
 live search URLs copied into `api/src/scrape/sources.json`, then `npm run refresh`; see [log.md](../log.md).
 
+Brief 39 (paging, 2026-12-02): `npm run refresh` reads every page of storia.ro and the RSS feed and sends
+`complete: true` for them; the other six sources have no `pageUrl` yet and stay incomplete, so only those two can mark
+listings gone. See [log.md](../log.md).
+
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 
 ## By area

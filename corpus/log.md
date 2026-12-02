@@ -493,3 +493,10 @@ is the runbook: the adapters parse the pages, Claude only runs, repairs and repo
 so there is no deploy. The owner's steps: the settings file, the live search URLs, and the first live run, whose log
 entry brief 43 waits for. See
 [briefs/done/38-npm-run-refresh-scrapes-on-the-owners-computer.md](briefs/done/38-npm-run-refresh-scrapes-on-the-owners-computer.md).
+
+## [2026-12-02] done | Brief 39: the scrapers read every page of a search, so a finished run can mark listings gone
+
+`readSearch()` in `api/src/scrape/run.ts` pages through a search (cap 10 pages, 2 s between pages, stop when a page adds
+nothing new) and sets `complete`. storia.ro (`?page=N`) and the RSS feed (`wholeFeed`) report complete runs; the other
+six sites have no `pageUrl` yet, because no network calls were allowed this run, and stay incomplete. No deploy. See
+[briefs/done/39-every-page-of-a-search-is-read.md](briefs/done/39-every-page-of-a-search-is-read.md).

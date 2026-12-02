@@ -76,3 +76,20 @@ All settled. None of them is open.
 ## Owner decisions
 
 - None asked. The cap, the pause and the stop rule are the controller's calls.
+
+## Outcome (2026-12-02)
+
+Built at 3c8e758 and 2d20f2d. `Adapter` gains optional `pageUrl(searchUrl, n)` and `wholeFeed`; `readSearch()` in
+`api/src/scrape/run.ts` reads page 1, then page 2 and on with a 2 s pause (injectable as `deps.pause`), and stops when a
+page adds nothing new (complete), at page 10 or with no `pageUrl` (incomplete), or when page 2 or later throws (ok,
+incomplete). An empty page 1 is incomplete and page 2 is not asked for. A throw on page 1 fails the source. storia.ro
+has `?page=N` and the RSS feed is `wholeFeed`, so both send `complete: true`.
+
+Deviation: the six other sites (foxfort, blitz, agentie-imobiliare-timisoara, apostu, primum, district) got no
+`pageUrl` and no fixtures. This run allowed no network calls to listing sites, so step 4's `robots.txt` read and two
+requests were not made; docs/adapters.md lists them as never complete until someone finds each pattern. Until then only
+storia.ro and the feed can mark listings gone.
+
+Tests: 8 new in `scrape/run.test.ts` (new-listing stop with pauses, cap, no `pageUrl`, empty page 1, feed, page 1
+throw, page 3 throw, storia's address and the feed flag). `npm run check` exit 0; `bash corpus/lint.sh` exit 0. No
+request was made to any site.
