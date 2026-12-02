@@ -72,3 +72,23 @@ All settled. None of them is open.
 
 - Answered 2026-12-02 (owner): "Star instead (Recommended)": drop the Saved tab and keep a shortlist as a star on each
   listing. The column, the routes and the Starred filter are the controller's calls.
+
+## Outcome (2026-12-02)
+
+Built in 8dbde59. `listings.starred_at` is added in place through `ADDED_COLUMNS` and `schema.sql` (a test builds a database
+without it, keeps every row and the `saved` table, and runs the migration twice); the import never writes it, and a test
+proves a re-import, a price change and a gone mark leave it alone. `PUT` and `DELETE /api/listings/:id/star` answer 204
+(both idempotent) and 404 for an unknown id; the listing answer gains `starred` and `gone`. `GET /api/listings?starred=1`
+lists starred rows only, gone ones included, and nothing else shows a gone row. On the web the star toggle (`aria-pressed`,
+label "Star <title>", new `star` icon, filled when on) replaces Save on rows and cards, a "Starred" toggle sits among the
+filters (`starred=1` in the address and the saved search), a gone listing shows `gone` in place of its age, and
+`onSaveLink` is gone from `App.tsx` and `ListingsPage.tsx`. `npm run check` exit 0.
+
+Dev walk (scratch database that started without the column, ports 3198 and 5198, both stopped): starred two listings,
+turned Starred on and saw those two, reloaded and both stars and the filter stayed; a starred listing a complete import no
+longer saw showed `gone`. Shots in [verify/2026-12-02-star/](../../verify/2026-12-02-star/).
+
+Deviations: the Source and Sort selects are 176 px (were 224 and 208) so the extra filter keeps the head band to one row at
+1280 px; on a phone the Starred toggle takes its own row. The Refresh prompt's results address leaves `starred` out.
+`SavedPage` still takes `incomingLink` and `onIncomingTaken` (outside this brief's files); `App.tsx` passes `null` and a
+no-op until brief 45 removes the tab. `docs/testing.md` was not updated (not in the brief's files).

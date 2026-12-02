@@ -521,3 +521,10 @@ brief 43. Deploy: `node cli.ts ro-housing deploy`. See
 Button, API routes, the two settings, `docs/issues.md` and the ignore rule removed; reports already in `/data/issues` on
 the box stay. Deploy: `node cli.ts ro-housing all`. See
 [briefs/done/42-the-report-button-goes.md](briefs/done/42-the-report-button-goes.md).
+
+## [2026-12-02] done | Brief 44: a star on each listing keeps a shortlist
+
+Save on a listing became a star toggle and the Listings filters gained Starred (gone listings included, marked `gone`).
+`listings.starred_at` is new, `PUT` and `DELETE /api/listings/:id/star` set it, the import never touches it, and nothing
+was copied from `saved`. Deploy: `node cli.ts ro-housing all`. See
+[briefs/done/44-a-star-on-each-listing.md](briefs/done/44-a-star-on-each-listing.md).
