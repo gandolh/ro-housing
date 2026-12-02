@@ -81,7 +81,8 @@ RO_HOUSING_IMPORT_TOKEN=<the API's import token>     # the value in vps-deploy's
 Make the file once and `chmod 600` it. The search URLs live in `api/src/scrape/sources.json`, one per source, in run
 order; the command ignores the Sources tab. To try it against the local API without touching any site, start the API
 with a made-up `RO_HOUSING_IMPORT_TOKEN` of 32 characters or more and run
-`npm run refresh -- --from api/src/scrape/fixtures/sample-run.jsonl` with the same value
+`npm run refresh -- --from api/src/scrape/fixtures/sample-run.jsonl` with `RO_HOUSING_URL=http://127.0.0.1:3000` and
+the same token set on the command line, so a settings file pointing at the VPS isn't used
 ([refresh.md](refresh.md), "Trying it locally").
 
 ## Tests and checks

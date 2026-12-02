@@ -121,4 +121,4 @@ page, a trimmed fixture, a failing adapter test, the fix, and `npm run refresh -
 2. Update the adapter's selectors.
 3. Update this file's per-site note only if the change is structural (different URL pattern, different strategy). Don't log every class rename.
 
-If a site becomes consistently unscrapable (added Cloudflare, went SPA), either escalate it to the Playwright strategy or remove it from the registry. There's no obligation to keep all 9 working.
+If a site went SPA, move its adapter to the Playwright strategy. If it shows a bot check (Cloudflare's challenge, a CAPTCHA), it is blocked: report it, and take it out of `api/src/scrape/sources.json` if it stays that way (decisions.md, "Blocked means blocked"). There's no obligation to keep every site working.
