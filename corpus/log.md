@@ -443,3 +443,27 @@ The owner asked for the look as well as the words. The brief now also runs impec
 ## [2026-12-01] done | Brief 36: Find the AI tells in the UI text and look
 
 Research only. Read the UI strings in `web/src/` and the API's error sites against the unslop skill, and ran the impeccable detector over 63 files (0 hits, also with `--no-config`). Words: 39 findings (12 Change, 6 Owner, 21 Keep), mostly one thing under two names, an em dash as an empty-cell mark, and three colons as connectors. Look: 16 findings (1 Change, 0 Owner, 15 Keep). The findings are in [wiki/ai-tells.md](wiki/ai-tells.md) and the Change rows in [todos/unslop-the-ui.md](todos/unslop-the-ui.md), which waits for the owner's go. See [briefs/done/36-find-the-ai-tells-in-the-ui-text.md](briefs/done/36-find-the-ai-tells-in-the-ui-text.md).
+
+## [2026-12-02] todo | Briefs 37 to 43: the rethink, keywords in and listings out, refreshed from the owner's computer
+
+Filed from the owner's ask of 2026-12-02 to make ro-housing easier, drop what isn't needed, and refresh it agentically
+with the personal subscription. The design record is [wiki/rethink-2026-12.md](wiki/rethink-2026-12.md): verdict B, a
+read-only site over a database the owner refreshes with `npm run refresh` on their computer, driven by Claude Code from
+a copied prompt. No source changes access by moving (the VPS and the laptop were answered alike on 2026-11-04), and
+imobiliare.ro stays blocked from both. Briefs, in build order: 37 a token-guarded import endpoint, 38 `npm run refresh`
+and `docs/refresh.md`, 39 every page of a search read so a finished run can mark listings gone, 40 the Listings tab as a
+search (words, max price, rooms, source, one sort), 41 the Refresh prompt button, 42 the Report button goes, 43 the
+server's Refresh, its route, the Sources tab and two dead adapters go, gated on the owner's first live refresh. Whether
+the Saved tab goes is open ([wiki/open-questions.md](wiki/open-questions.md)); its three drafts (a star, Saved goes, the
+scrapers leave the image) wait in the controller's run folder. The unslop todo says which of its rows each brief takes.
+vps-deploy needs `RO_HOUSING_IMPORT_TOKEN` in its setup and the stack before 37 deploys.
+
+## [2026-12-02] todo | Briefs 44 to 46: a star instead of the Saved tab, and Chromium leaves the image
+
+The owner answered the rethink's question the same day: "Star instead (Recommended)". 44 puts a star on each listing
+and a Starred filter in place of Save; 45 removes the Saved tab, Fetch details and Fill the gaps (the `saved` table is
+dumped by the owner and kept, unread), which leaves one screen with no tab bar; 46 moves the adapters and the scrape
+command into a third npm project, `scraper/`, so the API image drops Chromium. The controller settled the second
+question: "Blocked means blocked" stands, and imobiliare.ro stays the RSS feed alone. Both are closed in
+[wiki/open-questions.md](wiki/open-questions.md). Other repos: vps-deploy 53 (the import token, before 37 deploys),
+vps-deploy 54 (the stack's clean-ups after 42, 45 and 46), wicket 24 (its docs stop naming ro-housing as a caller).

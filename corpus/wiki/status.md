@@ -1,6 +1,6 @@
 ---
 summary: Where ro-housing's work stands on 2026-11-04, per area. The 2026-10-20 sweep's fixes built 2026-10-27 and the Host check 2026-10-28; on 2026-11-04 the Firecrawl research closed (01) and briefs 13 to 17 and 19 were built (hitchmosher note, extractor rules, empty-Refresh warning, imobiliare's RSS feed, ready for the VPS with sign-in and a container, the container running built JavaScript). The owner deployed it on 2026-11-05 and linked Ward. 18, Fill the gaps through Wicket, built 2026-11-05, not deployed: it needs ro-housing's Wicket token in vps-deploy's secrets. 20, every hop of a fetch checked and Chromium kept off local addresses, built 2026-11-06, not deployed. 25, the redesign "The console, re-ruled", built 2026-11-13, awaits a deploy (`deploy`). 26, a refresh and a Wicket poll aborted on shutdown, built 2026-11-13, awaits a deploy (`server`).
-updated: 2026-11-19
+updated: 2026-12-02
 ---
 
 # Status: 2026-11-04
@@ -18,6 +18,10 @@ Brief 27 (ward-auth 1.1.0: the password on Ward link, look-alike usernames refus
 Brief 29 (the Chromium layers shared with newspapper and gazette on a pinned base, `MALLOC_ARENA_MAX=2`) was built on 2026-11-24 and awaits a deploy (`server`); see [log.md](../log.md).
 
 Brief 32 (the colour mode kept under `ro-housing.theme`, the bare `theme` read once) was built on 2026-11-26 and awaits a deploy (`deploy`); see [log.md](../log.md).
+
+The rethink (2026-12-02): [rethink-2026-12.md](rethink-2026-12.md) records the verdict (a read-only site refreshed from
+the owner's computer through an import), the drop list and briefs 37 to 46 (the owner chose a star over the Saved tab
+the same day).
 
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 

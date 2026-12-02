@@ -7,9 +7,21 @@ status: open
 The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it and on
 its six owner calls. No brief is filed yet. Quoted strings are copied from the source as of 2026-12-01.
 
+**2026-12-02, the rethink** ([wiki/rethink-2026-12.md](../wiki/rethink-2026-12.md)) changes or removes screens these rows
+point at. Each row below keeps its place, with where it went:
+
+- Folded into a brief: the VatMarker row into [brief 40](../briefs/todo/40-the-listings-tab-is-a-search.md).
+- Going with the code they point at: the three Report rows ([brief 42](../briefs/todo/42-the-report-button-goes.md)),
+  the Sources row and the look row ([brief 43](../briefs/todo/43-refresh-and-sources-leave-the-server.md)), and the
+  test at `refresh/routes.test.ts:111` (43 deletes the refresh feature).
+- Going with the Saved tab ([brief 45](../briefs/todo/45-saved-and-fill-the-gaps-go.md), the owner's answer of
+  2026-12-02): the two Saved rows, the two FillGaps rows and the two `not found` rows; the sign-in `shortlist` row is
+  folded into it.
+- Still open here: AuthGate's `Try again` and the server's 500 message in `errors.ts`.
+
 ## The words
 
-### Report an issue
+### Report an issue (going with brief 42)
 
 | File and line | Today | Proposed | Pattern |
 |---|---|---|---|
@@ -17,14 +29,14 @@ its six owner calls. No brief is filed yet. Quoted strings are copied from the s
 | `web/src/components/ReportIssueButton.tsx:42` | `Please write something first.` | `Write something first.` | 23 |
 | `web/src/components/ReportIssueButton.tsx:104` | `Saved. Thanks.` | `Saved.` | 22 |
 
-### Sign-in screen
+### Sign-in screen (the `shortlist` row folded into brief 45)
 
 | File and line | Today | Proposed | Pattern |
 |---|---|---|---|
 | `web/src/LoginPage.tsx:53` | `Sign in to see the listings and your shortlist.` | `Sign in to see the listings and your saved apartments.` | 11 |
 | `web/src/AuthGate.tsx:26` | `Try again` (the button on the session error) | `Retry` (the load-error button on three pages already says Retry) | 11 |
 
-### Saved
+### Saved (VatMarker folded into brief 40; the rest goes with brief 45)
 
 | File and line | Today | Proposed | Pattern |
 |---|---|---|---|
@@ -34,13 +46,13 @@ its six owner calls. No brief is filed yet. Quoted strings are copied from the s
 | `web/src/components/FillGaps.tsx:53` | `Fill the gaps was cancelled: ${job.error ?? "no reason given"}` | `Fill the gaps was cancelled. ${reason}` | 14 |
 | `web/src/components/VatMarker.tsx:4` | `Before VAT (TVA): the page gives this price without it` | `Before VAT (TVA). The page gives this price without it` | 14 |
 
-### Sources
+### Sources (going with brief 43)
 
 | File and line | Today | Proposed | Pattern |
 |---|---|---|---|
 | `web/src/pages/SourcesPage.tsx:200` | `modified` (tag on a changed row) | `unsaved` (the head already says "N unsaved") | 11 |
 
-### Server errors that reach the page
+### Server errors that reach the page (the two `not found` rows go with brief 45)
 
 | File and line | Today | Proposed | Pattern |
 |---|---|---|---|
@@ -58,7 +70,7 @@ Tests that move with the strings:
   `web/src/pages/SavedPage.test.tsx:488` (`"Fill the gaps was cancelled: cleared"`).
 - No unit test and no spec in `e2e/` asserts the other strings (grep over `web/src` and `e2e`).
 
-## The look
+## The look (the one row goes with brief 43, which removes the strip)
 
 | File and line | Today | Fix | Rule |
 |---|---|---|---|
