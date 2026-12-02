@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { ApiErrorNotice } from "../components/ApiErrorNotice.tsx";
 import { ListingsTable } from "../components/ListingsTable.tsx";
 import { Icon } from "../components/Icon.tsx";
+import { RefreshPrompt } from "../components/RefreshPrompt.tsx";
 import { LastRun } from "../components/RunStatus.tsx";
 import { Island, IslandHead } from "../components/ui/Panel.tsx";
 import { Badge } from "../components/ui/Badge.tsx";
@@ -225,16 +226,17 @@ export function ListingsPage({ onSaveLink }: { onSaveLink: (url: string) => void
             </Select>
           </Labeled>
 
-          <div className="ml-auto flex items-center gap-4 max-[820px]:col-span-2 max-[820px]:ml-0 max-[820px]:justify-between">
+          <div className="ml-auto flex items-center gap-4 max-[820px]:col-span-2 max-[820px]:ml-0 max-[820px]:grid max-[820px]:grid-cols-2 max-[820px]:gap-2">
             {!loadError && (
-              <span className="whitespace-nowrap font-medium text-ink-dim">
+              <span className="whitespace-nowrap font-medium text-ink-dim max-[820px]:col-span-2">
                 {listings.length} {listings.length === 1 ? "listing" : "listings"}
               </span>
             )}
+            <RefreshPrompt search={search} sources={sources} />
             <Button
               onClick={() => void refresh()}
               disabled={refreshing}
-              className="h-10 max-[820px]:h-12 max-[820px]:px-3 max-[820px]:text-lg"
+              className="h-10 max-[820px]:h-12 max-[820px]:px-2 max-[820px]:text-base"
             >
               <Icon name="refresh" />
               {refreshing ? "Refreshing…" : "Refresh"}

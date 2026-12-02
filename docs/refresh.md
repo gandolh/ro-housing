@@ -7,7 +7,11 @@ model never reads a page to make listings.** In the 2026-11-04 research a model 
 storia.ro's `robots.txt` says `Content-Signal: search=yes, ai-input=no`. The design record is
 [corpus/wiki/rethink-2026-12.md](../corpus/wiki/rethink-2026-12.md).
 
-When the owner asks Claude Code to refresh the listings, it follows [The runbook](#the-runbook) below.
+When the owner asks Claude Code to refresh the listings, it follows [The runbook](#the-runbook) below. The app's
+Refresh prompt button on Listings builds that ask: a dialog with a Copy button holds a prompt the page writes from the
+search on screen, each source's last run, the page's own address and the command. It never holds the import token, which
+the browser doesn't have; `npm run refresh` reads it from the settings file. The text is made in
+`web/src/lib/refreshPrompt.ts`.
 
 ## Settings
 

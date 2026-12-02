@@ -88,7 +88,7 @@ Beside them: `Icon` (a few 24-unit line icons, drawn here, no icon package), `Ru
 
 ### Buttons
 
-- **default**: the quiet secondary button, a 1 px rule on the panel. Refresh, Discard, Cancel.
+- **default**: the quiet secondary button, a 1 px rule on the panel. Refresh prompt, Refresh, Discard, Cancel.
 - **primary**: solid ink, flat, bold. One per screen where there is an action: Fetch details on Saved, Save on Sources. Refresh is never the loudest control.
 - **ghost**: no chrome until the pointer is over it. Save on a listing (with a bookmark icon; it opens a draft, it is not a toggle), Edit and Delete (icons, 48 px icon buttons on a phone).
 - A disabled button drops to `ink-faint` on a soft rule.
@@ -99,7 +99,7 @@ Listings, Saved and Sources stay Base UI `Tabs` with every panel `keepMounted`. 
 
 ### Head band
 
-Each island starts with a head band on `panel-alt`, ruled below. Listings: the search (a Search box and Max price on the first row, Rooms 1, 2, 3 and 4+ as toggles, the source control and one sort on the second, then the count and Refresh at its end, the source-health line below). On a phone the search box and the max price each take a row and the filters wrap under them at 48 px. Saved: the link field and Fetch details, then the hint, the sort and the count. Sources: Save, Discard, the health line and `7 of 10 enabled`. On a phone the bands stack (Listings stacks the search and its filters; Sources one 48 px row of Save, Discard and the count).
+Each island starts with a head band on `panel-alt`, ruled below. Listings: the search (a Search box and Max price on the first row, Rooms 1, 2, 3 and 4+ as toggles, the source control and one sort on the second, then the count, Refresh prompt and Refresh at its end, the source-health line below). On a phone the search box and the max price each take a row and the filters wrap under them at 48 px; the count takes a row and the two Refresh buttons share the next. Refresh prompt opens a dialog (`Refresh from your computer`) with the prompt in a read-only textarea and a Copy button. Saved: the link field and Fetch details, then the hint, the sort and the count. Sources: Save, Discard, the health line and `7 of 10 enabled`. On a phone the bands stack (Listings stacks the search and its filters; Sources one 48 px row of Save, Discard and the count).
 
 ### Source health
 
