@@ -81,3 +81,14 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): "drop unneded features". Dropping the button is the controller's call: it has been hidden
   on the VPS since brief 33, and the owner works with Claude Code directly.
+
+## Outcome (2026-12-02)
+
+The Report button, the `issues` feature in the API, `RO_HOUSING_ISSUES_DIR` and `RO_HOUSING_DISABLE_ISSUES` (config,
+compose file, Dockerfile, `.env.example`), the `/issues/` ignore rule, `docs/issues.md` and the three Report rows of the
+unslop todo are gone. The Host and Origin guard tests now use a stand-in `/api/notes` route; the 404-after-removal test
+was dropped so no trace of the name remains in `api/src`. The two `issues` hits left in `api/src` are zod's
+`error.issues` in `saved/schema*.ts`, not the feature. `npm run check` exit 0 (API 373 tests, web 186). On the dev app
+(scratch database, ports 3198 and 5198, both stopped) the header holds only the account button and a signed-in
+`GET /api/issues` answers 404 (shot in `corpus/verify/2026-12-02-report-gone/`). Reports already on the box stay.
+Deploy: `node cli.ts ro-housing all`. vps-deploy brief 54 fixes its stack's mention of `issues/`.

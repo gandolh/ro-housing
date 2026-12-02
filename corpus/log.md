@@ -515,3 +515,9 @@ Listings has a Refresh prompt button that opens a dialog with a prompt for Claud
 results link, each source's last run and the command, never the token, with a Copy button. Web only; Refresh stays until
 brief 43. Deploy: `node cli.ts ro-housing deploy`. See
 [briefs/done/41-a-refresh-prompt-button.md](briefs/done/41-a-refresh-prompt-button.md).
+
+## [2026-12-02] done | Brief 42: the Report button and the issues feature are gone
+
+Button, API routes, the two settings, `docs/issues.md` and the ignore rule removed; reports already in `/data/issues` on
+the box stay. Deploy: `node cli.ts ro-housing all`. See
+[briefs/done/42-the-report-button-goes.md](briefs/done/42-the-report-button-goes.md).

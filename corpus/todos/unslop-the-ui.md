@@ -11,7 +11,7 @@ its six owner calls. No brief is filed yet. Quoted strings are copied from the s
 point at. Each row below keeps its place, with where it went:
 
 - Folded into a brief: the VatMarker row into [brief 40](../briefs/done/40-the-listings-tab-is-a-search.md).
-- Going with the code they point at: the three Report rows ([brief 42](../briefs/todo/42-the-report-button-goes.md)),
+- Going with the code they point at: the three Report rows ([brief 42](../briefs/done/42-the-report-button-goes.md)),
   the Sources row and the look row ([brief 43](../briefs/todo/43-refresh-and-sources-leave-the-server.md)), and the
   test at `refresh/routes.test.ts:111` (43 deletes the refresh feature).
 - Going with the Saved tab ([brief 45](../briefs/todo/45-saved-and-fill-the-gaps-go.md), the owner's answer of
