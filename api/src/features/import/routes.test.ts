@@ -346,6 +346,21 @@ describe("POST /api/import with RO_HOUSING_IMPORT_TOKEN set", () => {
     expect(sourceOf("huge")).toBeUndefined();
   });
 
+  it("rolls the whole import back when one write fails", async () => {
+    db.exec(`CREATE TEMP TRIGGER poison BEFORE INSERT ON listings WHEN NEW.source_uid = 'poison'
+             BEGIN SELECT RAISE(ABORT, 'poisoned'); END`);
+    try {
+      const res = await post(run("rollback", [listing("a"), listing("poison"), listing("b")]));
+      expect(res.statusCode).toBe(500);
+      expect(res.json()).toEqual({ error: "Something went wrong on the server." });
+      expect(sourceOf("rollback")).toBeUndefined();
+      expect(rowsOf("rollback")).toEqual([]);
+      expect(historyOf("rollback")).toEqual([]);
+    } finally {
+      db.exec("DROP TRIGGER temp.poison");
+    }
+  });
+
   it("never writes the token to the log", () => {
     expect(logs.length).toBeGreaterThan(0);
     expect(logs.join("\n")).not.toContain(TOKEN);
