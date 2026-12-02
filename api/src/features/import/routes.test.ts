@@ -95,7 +95,7 @@ describe("POST /api/import with RO_HOUSING_IMPORT_TOKEN set", () => {
   let cookie = "";
   const logs: string[] = [];
 
-  const post = (body: unknown, headers: Record<string, string> = { authorization: `Bearer ${TOKEN}` }) => {
+  const post = (body: object | string, headers: Record<string, string> = { authorization: `Bearer ${TOKEN}` }) => {
     tick();
     return app.inject({ method: "POST", url: IMPORT_URL, headers: { host: "example.com", ...headers }, payload: body });
   };
@@ -115,13 +115,14 @@ describe("POST /api/import with RO_HOUSING_IMPORT_TOKEN set", () => {
   });
 
   it("answers 401 to no bearer, a wrong one, or one that is not a bearer", async () => {
-    for (const headers of [
+    const tries: Record<string, string>[] = [
       {},
       { authorization: "Bearer made-up-import-token-for-tests-2" },
       { authorization: `Bearer ${TOKEN}x` },
       { authorization: `Basic ${TOKEN}` },
       { authorization: TOKEN },
-    ]) {
+    ];
+    for (const headers of tries) {
       const res = await post(run("refused", [listing("a")]), headers);
       expect(res.statusCode, JSON.stringify(headers)).toBe(401);
       expect(res.json()).toEqual({ error: "unauthorized" });
