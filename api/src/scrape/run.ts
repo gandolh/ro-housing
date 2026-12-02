@@ -244,7 +244,13 @@ function plan(args: RefreshArgs, deps: RefreshDeps): Plan {
     names = fromFile.map((run) => run.source.displayName);
     runs = fileRuns(fromFile);
   } else {
-    let sources = parseSources(deps.readSources(), deps.registry);
+    let text: string;
+    try {
+      text = deps.readSources();
+    } catch (err) {
+      throw new UsageError(`Cannot read sources.json: ${(err as NodeJS.ErrnoException).code ?? messageOf(err)}.`);
+    }
+    let sources = parseSources(text, deps.registry);
     if (args.source !== undefined) {
       const only = args.source;
       sources = sources.filter((s) => s.id === only);
