@@ -12,6 +12,7 @@ export const WARD_CALLBACK_PATH = `${API_PREFIX}${AUTH_ROUTE_PREFIX}/ward/callba
 export const SESSION_COOKIE = "ro_housing_session";
 export const DEFAULT_PUBLIC_ORIGIN = "http://127.0.0.1:5173";
 export const DEFAULT_PORT = 3000;
+const MIN_IMPORT_TOKEN_LENGTH = 32;
 
 export interface Config {
   host: string;
@@ -23,6 +24,7 @@ export interface Config {
   ward: WardClientOptions | undefined;
   trustedProxies: string[];
   wicket: { url: string; token: string } | undefined;
+  importToken: string | undefined;
 }
 
 export class ConfigError extends Error {
@@ -71,6 +73,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     problems.push("WICKET_URL must be Wicket's API base, such as https://example.com/wicket-api.");
   }
 
+  const importToken = set(env.RO_HOUSING_IMPORT_TOKEN);
+  if (importToken !== undefined && importToken.length < MIN_IMPORT_TOKEN_LENGTH) {
+    problems.push(
+      `RO_HOUSING_IMPORT_TOKEN must be at least ${MIN_IMPORT_TOKEN_LENGTH} characters, or empty to leave the import off.`,
+    );
+  }
+
   if (problems.length > 0) throw new ConfigError(problems.join("\n"));
   return {
     host: set(env.HOST) ?? "127.0.0.1",
@@ -85,6 +94,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .map((entry) => entry.trim())
       .filter((entry) => entry !== ""),
     wicket: wicketUrl && wicketToken ? { url: wicketUrl, token: wicketToken } : undefined,
+    importToken,
   };
 }
 

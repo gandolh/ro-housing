@@ -32,7 +32,29 @@ describe("loadConfig", () => {
       ward: undefined,
       trustedProxies: [],
       wicket: undefined,
+      importToken: undefined,
     });
+  });
+
+  it("turns the import on only with a token of 32 characters or more, and never echoes it", () => {
+    const good = "a-made-up-import-token-of-32-chs";
+    expect(good).toHaveLength(32);
+    expect(loadConfig({}).importToken).toBeUndefined();
+    expect(loadConfig({ RO_HOUSING_IMPORT_TOKEN: "" }).importToken).toBeUndefined();
+    expect(loadConfig({ RO_HOUSING_IMPORT_TOKEN: "   " }).importToken).toBeUndefined();
+    expect(loadConfig({ RO_HOUSING_IMPORT_TOKEN: good }).importToken).toBe(good);
+    expect(loadConfig({ RO_HOUSING_IMPORT_TOKEN: ` ${good} ` }).importToken).toBe(good);
+
+    const short = good.slice(1);
+    let error: unknown;
+    try {
+      loadConfig({ RO_HOUSING_IMPORT_TOKEN: short });
+    } catch (err) {
+      error = err;
+    }
+    expect(error).toBeInstanceOf(ConfigError);
+    expect((error as Error).message).toMatch(/RO_HOUSING_IMPORT_TOKEN/);
+    expect((error as Error).message).not.toContain(short);
   });
 
   it("turns the Report button's routes off only with RO_HOUSING_DISABLE_ISSUES=1", () => {
