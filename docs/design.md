@@ -89,17 +89,17 @@ Beside them: `Icon` (a few 24-unit line icons, drawn here, no icon package), `Ru
 ### Buttons
 
 - **default**: the quiet secondary button, a 1 px rule on the panel. Refresh prompt, Refresh, Discard, Cancel.
-- **primary**: solid ink, flat, bold. One per screen where there is an action: Fetch details on Saved, Save on Sources. Refresh is never the loudest control.
+- **primary**: solid ink, flat, bold. One per screen where there is an action: Fetch details on Saved. Refresh prompt is never the loudest control.
 - **ghost**: no chrome until the pointer is over it. The star on a listing (a toggle with `aria-pressed`, outline when off and filled when on, icon-only), Edit and Delete (icons, 48 px icon buttons on a phone).
 - A disabled button drops to `ink-faint` on a soft rule.
 
 ### Tabs
 
-Listings, Saved and Sources stay Base UI `Tabs` with every panel `keepMounted`. On a desktop they are folder tabs: the current one takes the head band's ground, a rule on three sides and an ochre top rule, and covers the island's top edge. On a phone the same `TabsList` is the **bottom bar** (icon over label, three equal cells, an ochre top rule on the current one, 48 px or more to hit), sticky at the foot of the screen.
+Listings and Saved stay Base UI `Tabs` with every panel `keepMounted`. On a desktop they are folder tabs: the current one takes the head band's ground, a rule on three sides and an ochre top rule, and covers the island's top edge. On a phone the same `TabsList` is the **bottom bar** (icon over label, equal cells, an ochre top rule on the current one, 48 px or more to hit), sticky at the foot of the screen.
 
 ### Head band
 
-Each island starts with a head band on `panel-alt`, ruled below. Listings: the search (a Search box and Max price on the first row, Rooms 1, 2, 3 and 4+ as toggles, the source control and one sort on the second, then the count, Refresh prompt and Refresh at its end, the source-health line below). On a phone the search box and the max price each take a row and the filters wrap under them at 48 px; the count takes a row and the two Refresh buttons share the next. Refresh prompt opens a dialog (`Refresh from your computer`) with the prompt in a read-only textarea and a Copy button. Saved: the link field and Fetch details, then the hint, the sort and the count. Sources: Save, Discard, the health line and `7 of 10 enabled`. On a phone the bands stack (Listings stacks the search and its filters; Sources one 48 px row of Save, Discard and the count).
+Each island starts with a head band on `panel-alt`, ruled below. Listings: the search (a Search box and Max price on the first row, Rooms 1, 2, 3 and 4+ as toggles, the source control and one sort on the second, then the count and Refresh prompt at its end, the source-health line below). On a phone the search box and the max price each take a row and the filters wrap under them at 48 px; the count takes a row and Refresh prompt the next. Refresh prompt opens a dialog (`Refresh from your computer`) with the prompt in a read-only textarea and a Copy button. Saved: the link field and Fetch details, then the hint, the sort and the count. On a phone the bands stack (Listings stacks the search and its filters).
 
 ### Source health
 
@@ -116,9 +116,9 @@ The source control lists each site with its last run. A source that failed shows
 - The rooms toggles are square, ruled cells joined side by side; a pressed one is ink on paper inverted (ink ground, paper text, bold).
 - Phone cards lead with the price (18 px bold), then the title, then fixed rows (rooms, m², age; location and source), with a 48 px Save.
 
-### Saved and Sources
+### Saved
 
-Saved: the price leads the data columns; the title, source chip, layout and note stay together; an empty photo shows an image glyph; Edit and Delete are ghost buttons with icons. Phone cards put the photo beside the price and the two actions as 48 px icon buttons. Sources: the site key sits under the name, the last run takes 220 px with its check or `failed` chip, and the search URL takes the rest. On a phone each row is the checkbox (a 48 px target), the name, a full-width field, then the last run with the key at the right; keys and run lines wrap by whole words. A row with unsaved changes says `modified` in `accent`.
+Saved: the price leads the data columns; the title, source chip, layout and note stay together; an empty photo shows an image glyph; Edit and Delete are ghost buttons with icons. Phone cards put the photo beside the price and the two actions as 48 px icon buttons. The Sources tab and its layout retired with brief 43 (2026-12-05): the search URLs live in `api/src/scrape/sources.json`.
 
 ### Dialog
 

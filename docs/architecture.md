@@ -4,7 +4,7 @@
 
 ```
 ro-housing/
-  api/             Fastify backend. /api/sources, /api/listings, /api/refresh, /api/import, /api/saved,
+  api/             Fastify backend. /api/sources, /api/listings, /api/import, /api/saved,
                    /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
                    src/scrape/ is `npm run refresh`, which runs on the owner's computer and never ships.
   web/             React + Vite frontend at /ro-housing/. Talks to the API at /ro-housing-api.
@@ -41,37 +41,10 @@ account one opens a dialog over the app, so an open draft survives); the tabs ar
 
 Two independent npm packages, each with its own lockfile. No workspaces — `npm install` and `npm run dev` happen separately in each. Intentional: keeps the moving parts minimal for a personal project. The repo root has a `package.json` too, but it only holds the house-style tools and the scripts that run both packages (`npm run check`); it is not a workspace root and nothing is built from it.
 
-## Request flow
-
-The server's Refresh, until brief 43 removes it; [Refreshing from the owner's computer](#refreshing-from-the-owners-computer)
-is the way that replaces it.
-
-```
-User clicks Refresh in web/
-        │
-        ▼
-POST /api/refresh          (409 if a refresh is already running)
-        │
-        ▼
-For each source where enabled=1 AND search_url IS NOT NULL (sequential, not parallel):
-   load adapter from adapters/index.ts registry
-   call adapter.scrape(searchUrl) → ScrapedListing[]
-   inside try/catch:
-     for each scraped row:
-       upsertListing(): on conflict bumps last_seen, updates the fields, clears gone_at
-       a price_history row only for a new listing or a changed price
-   write last_run_at + last_run_ok (+ last_run_count when it worked) on the source
-        │
-        ▼
-Respond with { perSource: [{ id, ok, count, errorMsg?, warning? }] }
-   (warning: 'no listings found' when a run worked but returned nothing)
-```
-
-Sequential on purpose — running 8 scrapers in parallel would amplify our visible request pattern and tank our chances against anti-bot heuristics. Refresh takes a few seconds longer; nobody cares.
-
 ## Refreshing from the owner's computer
 
-`npm run refresh` at the repo root runs `api/src/scrape/refresh.ts` with tsx ([refresh.md](refresh.md) has the
+The only way listings come in since brief 43 (2026-12-05), which removed the server's Refresh button,
+`POST /api/refresh` and the Sources tab. `npm run refresh` at the repo root runs `api/src/scrape/refresh.ts` with tsx ([refresh.md](refresh.md) has the
 flags, the output and the runbook Claude Code follows).
 
 ```
@@ -185,7 +158,7 @@ done → mergeFill: parse the JSON, drop other keys and wrong types, sane() rang
 Form fills each field still empty right now, marked "from AI" ("edited" once changed)
 ```
 
-`DELETE /api/saved/fill/:id` cancels (the Cancel button, or leaving the draft while a job runs). Only ids this server started are answered; anything else is a 404. Refresh, Fetch details and the adapters never call Wicket. Without the two settings the routes aren't registered and the draft has no button.
+`DELETE /api/saved/fill/:id` cancels (the Cancel button, or leaving the draft while a job runs). Only ids this server started are answered; anything else is a 404. Fetch details and the adapters never call Wicket. Without the two settings the routes aren't registered and the draft has no button.
 
 A second Fetch details rebuilds the whole draft, so when the open draft has edits (any field that differs from what the page gave, or notes), the page asks before replacing it; this also covered a "save" handed over from Listings, which the star on Listings replaced on 2026-12-02.
 
@@ -195,14 +168,14 @@ A second Fetch details rebuilds the whole draft, so when the open draft has edit
 
 Four tables. See `api/src/db/schema.sql` for the canonical version.
 
-- **sources** — one row per adapter we've implemented. Seeded at boot from the adapter registry. Carries the user-pasted `search_url`, an `enabled` flag, and the last-run audit fields: when, whether it worked, and (since 2026-11-04) `last_run_count`, how many listings a run that worked returned.
-- **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape. Since 2026-12-02 two more columns: `gone_at`, set when a complete import no longer saw the listing and cleared when it is seen again (nothing is deleted), and `card_text`, the card's text for the search, which the import sends as `text` and Refresh takes from the adapter's snippet; a one-off backfill under `user_version` 2 filled it from `raw_json`'s `snippet`. Also `starred_at` (2026-12-02), when the owner starred it; the import never touches it, and a starred listing stays visible under the Starred filter after it is gone.
-- **saved** — apartments the user saved from a link (session 5). One row per normalized URL (`UNIQUE`). The columns hold what the user confirmed; `raw_json` holds what the page said at fetch time (the draft, which layer filled each field, the description) and `fetched_at` when. Never touched by Refresh, never linked to `listings`.
+- **sources** — one row per adapter we've implemented. Seeded at boot from the adapter registry, and made by an import for a source it doesn't know. The `search_url` and `enabled` columns are left from the Sources tab, unread since brief 43 (no migration drops a column). Then the last-run audit fields: when, whether it worked, and (since 2026-11-04) `last_run_count`, how many listings a run that worked returned.
+- **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape. Since 2026-12-02 two more columns: `gone_at`, set when a complete import no longer saw the listing and cleared when it is seen again (nothing is deleted), and `card_text`, the card's text for the search, which the import sends as `text` (`npm run refresh` takes it from the adapter's snippet); a one-off backfill under `user_version` 2 filled it from `raw_json`'s `snippet`. Under `user_version` 3 (2026-12-05) a one-off change deleted the `imobiliare` and `hitchmosher` sources and their listings, whose price history went with them; the feed's rows (`imobiliare-feed`) stayed. Also `starred_at` (2026-12-02), when the owner starred it; the import never touches it, and a starred listing stays visible under the Starred filter after it is gone.
+- **saved** — apartments the user saved from a link (session 5). One row per normalized URL (`UNIQUE`). The columns hold what the user confirmed; `raw_json` holds what the page said at fetch time (the draft, which layer filled each field, the description) and `fetched_at` when. Never touched by an import, never linked to `listings`.
 - **price_history** — append-only. Since 2026-12-02 one row per price change: a new listing, or a price that differs from the listing's latest row (it was one row per Refresh). Primary key is (listing, observed_at), so a second row in the same millisecond is a no-op.
 
 `listings` and `saved` both have `price_plus_vat` (2026-10-27): 1 when the page gave the price before VAT ("+ TVA"), and the tables then show "+TVA" beside the price and the €/m². It is NULL on rows from before the column. Columns added after the first release are listed in `db/migrate.ts`, which adds each one to an existing database at boot when it is missing.
 
-Listings whose `last_seen` is older than the most recent refresh of their source are "stale" — likely delisted. UI dims them rather than deleting; the user might want to see the last known price. Since 2026-10-27 the table works this out from `/api/sources` on every load (`staleCutoffs` in `ListingsTable.tsx`): the source's `last_run_at` when its last run succeeded and found at least one listing, else the newest `last_seen` among its listings, minus 5 seconds. A failed Refresh changes neither, so it dims nothing, and since 2026-11-04 neither does a run that found no listings: a site that changed its markup makes its adapter return an empty list, and every one of its listings looked delisted. The Refresh summary marks such a source EMPTY and says so; Sources says "found no listings" beside its last run. The Age cell's title gives the last-seen time.
+Listings whose `last_seen` is older than the most recent refresh of their source are "stale" — likely delisted. UI dims them rather than deleting; the user might want to see the last known price. Since 2026-10-27 the table works this out from `/api/sources` on every load (`staleCutoffs` in `ListingsTable.tsx`): the source's `last_run_at` when its last run succeeded and found at least one listing, else the newest `last_seen` among its listings, minus 5 seconds. A failed run changes neither, so it dims nothing, and since 2026-11-04 neither does a run that found no listings: a site that changed its markup makes its adapter return an empty list, and every one of its listings looked delisted. `npm run refresh` marks such a source EMPTY; the Source select says "found no listings" beside its last run. The Age cell's title gives the last-seen time.
 
 ## Adapter strategy split
 
@@ -225,7 +198,7 @@ Each of these is a category of complexity the user explicitly opted out of in sc
 - `api/src/app.ts` — `buildApp(config, { wicket, server })`: the zod compilers, the plugins in order (errors, Host, Origin, sign-in), then the features. It never listens.
 - `api/src/plugins/` — what every route inherits, each in `fastify-plugin`: `errors.ts` (the one error handler, `{ error: string }`), `host-guard.ts` (DNS rebinding) and `origin-guard.ts` (other websites; there is no CORS), `auth.ts` (the vendored ward-auth plugin) and `accounts.ts` (the accounts on the app's database, which `seed.ts` also uses).
 - `api/src/seed.ts` — the script that makes a local account.
-- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources`, `listings`, `refresh`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks) and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
+- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources` (`GET` only), `listings`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks) and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
 - `api/vendor/ward/`, `web/vendor/ward/` — the vendored ward-auth library (a generated copy; upgrade it with the wzd_auth repo's vendoring script, never by hand).
 - `api/src/db/` — schema, connection (opened when the module loads), `migrate.ts` (columns added after the first release). No ORM.
 - `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`, then a line in `scrape/sources.json`. Not a feature: `db/` seeds the sources from its registry, and both the server's `refresh` and `npm run refresh` run it.

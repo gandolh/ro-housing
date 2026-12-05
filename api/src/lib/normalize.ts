@@ -77,26 +77,6 @@ export function cardPrice(text: string | null | undefined): {
   return price ? { priceEur: price.eur, pricePlusVat: price.plusVat } : {};
 }
 
-export function stripTrailingPrice(input: string | null | undefined): string | undefined {
-  if (!input) return undefined;
-  const m = input.match(/\s*[\d][\d.,\s]*\s*(?:€|eur\b)/i);
-  if (!m || m.index === undefined) return cleanText(input);
-  return cleanText(input.slice(0, m.index));
-}
-
-export function locationFromImobiliareUrl(url: string): string | undefined {
-  try {
-    const path = new URL(url).pathname;
-    const m = path.match(/timisoara-([a-z0-9-]+?)-(?:mobilat-)?\d+-cam/i);
-    if (m && m[1]) return m[1].replace(/-/g, " ");
-    const g = path.match(/garsoniera-de-vanzare-timisoara-([a-z0-9-]+?)-\d/i);
-    if (g && g[1]) return g[1].replace(/-/g, " ");
-    return undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function parseRooms(input: string | null | undefined): number | undefined {
   if (!input) return undefined;
   const m = input.match(/(?<![\d.,])(\d+)\s*(camere|camera|cam\b|room)/i);

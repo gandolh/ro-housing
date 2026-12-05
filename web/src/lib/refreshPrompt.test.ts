@@ -9,8 +9,6 @@ function source(over: Partial<Source>): Source {
   return {
     id: "storia",
     displayName: "storia.ro",
-    searchUrl: null,
-    enabled: true,
     lastRunAt: at,
     lastRunOk: true,
     lastRunCount: 36,

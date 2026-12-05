@@ -3,7 +3,6 @@ import { Icon } from "./components/Icon.tsx";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./components/ui/Tabs.tsx";
 import { ListingsPage } from "./pages/ListingsPage.tsx";
 import { SavedPage } from "./pages/SavedPage.tsx";
-import { SourcesPage } from "./pages/SourcesPage.tsx";
 
 const noLink = () => undefined;
 
@@ -30,19 +29,12 @@ export function App({ account }: { account?: ReactNode } = {}) {
               <Icon name="bookmark" className="hidden shrink-0 max-[820px]:block" />
               Saved
             </TabsTab>
-            <TabsTab value="sources">
-              <Icon name="rss" className="hidden shrink-0 max-[820px]:block" />
-              Sources
-            </TabsTab>
           </TabsList>
           <TabsPanel value="listings" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
             <ListingsPage />
           </TabsPanel>
           <TabsPanel value="saved" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
             <SavedPage incomingLink={null} onIncomingTaken={noLink} />
-          </TabsPanel>
-          <TabsPanel value="sources" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
-            <SourcesPage active={tab === "sources"} />
           </TabsPanel>
         </Tabs>
       </main>

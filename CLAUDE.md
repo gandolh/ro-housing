@@ -1,7 +1,8 @@
 # ro-housing
 
-A personal Timișoara flat-buying aggregator: nine scrapers, a Saved shortlist and sign-in. Two separate npm
-projects, `api/` (Fastify on SQLite) and `web/` (React on Vite). Read [corpus/index.md](corpus/index.md) first.
+A personal Timișoara flat-buying aggregator: seven scrapers and a feed reader run on the owner's computer, a Saved
+shortlist and sign-in. Two separate npm projects, `api/` (Fastify on SQLite) and `web/` (React on Vite). Read
+[corpus/index.md](corpus/index.md) first.
 
 ## Commands
 

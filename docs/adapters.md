@@ -38,7 +38,6 @@ A page cap per run means a broken next link cannot loop.
 | storia.ro | `?page=N` | complete |
 | imobiliare.ro (RSS) | one document | complete |
 | foxfort.ro, blitz.ro, agentie-imobiliare-timisoara.ro, apostuestate.ro, primum.ro, districtestate.ro | pattern not found yet: no `pageUrl` | never complete |
-| hitchmosher.ro | off | never complete |
 
 The six sites without a `pageUrl` stay incomplete until someone finds each pattern (read its `robots.txt` first; where
 it allows AI input, two plain requests, page 1 and page 2, are enough), keeps the pages as trimmed fixtures with no agent
@@ -51,8 +50,8 @@ A `ScrapedListing` is intentionally permissive — every field except `sourceUid
 
 Since 2026-12-02 the adapters run on the owner's computer: `npm run refresh` at the repo root runs every source in
 `api/src/scrape/sources.json`, one after the other, and posts each one's listings to the app's import route
-([refresh.md](refresh.md)). That file holds the search URLs; the command ignores the Sources tab. The server's Refresh
-button still runs them inside `POST /api/refresh`, from the URLs on the Sources tab, until brief 43 removes it. Each
+([refresh.md](refresh.md)). That file holds the search URLs. Since brief 43 (2026-12-05) nothing on the server runs
+them: the Refresh button, `POST /api/refresh` and the Sources tab are gone. Each
 card's text goes in as the listing's card text, from `raw.snippet`.
 
 The adapters parse the pages. Claude Code runs the command, fixes an adapter that broke and reports; a model never
@@ -78,21 +77,13 @@ Every adapter reads the price with `extractPriceEur(cardText)` from `lib/normali
 
 These get filled in as adapters are built. Includes things worth remembering: the URL pattern, the selectors that work today, known quirks. **Do not rely on this file for current selectors** — when an adapter breaks, fix the code first, update this note second.
 
-### imobiliare.ro
-- **2026-10-16: blocked.** Plain fetch gets Cloudflare's "Attention Required!" 403; headless Chromium gets a DataDome CAPTCHA (`geo.captcha-delivery.com`). Both the search adapter and the Saved tab come back empty for it. Not worked around, on purpose. It worked from this machine in session 4, so the block may lift; re-test before changing the adapter.
-- Strategy: cheerio.
-- Search URL pattern: `https://www.imobiliare.ro/vanzare-apartamente/timisoara` (+ `?pagina=N`).
-- Quirk: sets consent cookie on first visit. The shared `lib/fetch.ts` cookie jar handles this.
-- Quirks learned in session 4 (each has a regression test in `api/src/lib/normalize.test.ts`):
-  - **Titles embed the price** ("... 125.000 €") — adapter uses `stripTrailingPrice()` from `normalize.ts` to chop the trailing euro fragment.
-  - **Card text mixes discounts, the old price and the real price** ("+ 2000 € Discount … 111.359 €", "109.000 € 131.890 € Preț vechi 131.890 €") — the adapter took the largest amount from session 4, which picked the old price on discounted flats; since 2026-10-27 it uses `extractPriceEur()` like the others (see above). Its own price element would be better still, but the site's markup cannot be checked while it shows the bot check. `imobiliare.test.ts` runs the adapter on two made-up cards.
-  - **Fractional room descriptions** ("1,5 camere") — `parseRooms()` uses a negative lookbehind `(?<![\d.,])` so the "5 camere" in "1,5 camere" doesn't match.
-  - **Listing cards don't carry a stable location class** — adapter parses the neighborhood from the URL slug via `locationFromImobiliareUrl()`.
+### imobiliare.ro (search, removed)
+- **Removed 2026-12-05 (brief 43).** Since 2026-10-16 plain fetch got Cloudflare's "Attention Required!" 403 and headless Chromium a DataDome CAPTCHA (`geo.captcha-delivery.com`), so its search adapter returned nothing. A pasted imobiliare link still opens an empty Saved form. Its quirks (a price in the title, discounts beside the price, "1,5 camere") are in git history before brief 43; `parseRooms()` and `extractPriceEur()` keep their regression tests in `normalize.test.ts`.
 
 ### imobiliare.ro's RSS feed (`imobiliare-feed`)
 - **2026-11-04: added.** imobiliare.ro's `robots.txt` lists `/rss-listings.xml` among its sitemaps, and the feed answers a plain request with no bot check, while the listing pages show one. About a day of new listings nationwide, roughly 2,400 items, each with a link, a date and a title, nothing else: no price, area or rooms. On 2026-11-04 the adapter kept 66 Timișoara flats for sale from it.
-- Strategy: one plain `fetch` per Refresh, with a User-Agent that names the app (not a browser's), no cookies, no Playwright, no retry; cheerio in XML mode. A non-200 answer, or an answer that isn't RSS (a bot-check page), fails the run.
-- The source starts enabled with the feed URL filled in (`defaultSearchUrl` on the adapter). It refuses any other URL, so an edited search URL can't point it at a listing page.
+- Strategy: one plain `fetch` per run, with a User-Agent that names the app (not a browser's), no cookies, no Playwright, no retry; cheerio in XML mode. A non-200 answer, or an answer that isn't RSS (a bot-check page), fails the run.
+- Its URL in `sources.json` is the feed's. The adapter refuses any other URL, so an edited one can't point it at a listing page.
 - Kept: items whose link is `/oferta/apartament-de-vanzare-timisoara-…`, `garsoniera-…` or `penthouse-…`, ending in the listing's numeric ID (the `sourceUid`). Rentals, houses, land, offices, other cities and the towns around Timișoara (`…-de-vanzare-dumbravita-…`) are dropped.
 - Rows carry the title and the link only: price, m², €/m² and the history line stay blank. The title opens the listing in a new tab, in the owner's own browser. A row dims once it drops out of the feed, about a day later; for this source that means "no longer new", not "delisted". Its save action works as for any imobiliare link: the Saved form opens empty with the link kept when the site shows its bot check.
 
@@ -111,10 +102,8 @@ These get filled in as adapters are built. Includes things worth remembering: th
 - Strategy: cheerio (verified server-rendered).
 - Search URL pattern: `/timisoara/apartament-vanzare-...`.
 
-### hitchmosher.ro
-- **Off, and its default search URL is stale.** On 2026-10-28 the page at `/en/apartments/for-sale` had no listing links in its HTML: the cards are filled in by a script, and even the page a browser rendered had only two listing links, under `/ro/proprietate/`, which the adapter's `/apartments/` pattern doesn't match. A source pointed there gets an empty list. The owner keeps the source off (2026-11-04). Detail in [research-firecrawl-ollama.md](research-firecrawl-ollama.md), job 1.
-- Reviving it takes a new search URL and a link pattern for `/ro/proprietate/`, checked against the live page first; since the cards come from a script, probably the Playwright strategy too.
-- Strategy: cheerio. EN-language site, URL pattern `/en/apartments/for-sale` (stale, see above).
+### hitchmosher.ro (removed)
+- **Removed 2026-12-05 (brief 43).** It had been off since 2026-11-04: its search URL was stale and the cards come from a script ([research-firecrawl-ollama.md](research-firecrawl-ollama.md), job 1). Reviving it would take a new adapter for `/ro/proprietate/`, checked against the live page first. The single-link reader still reads its listing pages' JSON-LD price.
 
 ### agentie-imobiliare-timisoara.ro
 - Strategy: cheerio (verified). PHP-based.

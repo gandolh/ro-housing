@@ -3,16 +3,6 @@ import { test as base, expect, type Page } from "@playwright/test";
 const HOUR = 3_600_000;
 
 async function stubOutside(page: Page): Promise<void> {
-  await page.route("**/api/refresh", (route) =>
-    route.fulfill({
-      json: {
-        perSource: [
-          { id: "storia", ok: true, count: 4 },
-          { id: "imobiliare", ok: false, count: 0, errorMsg: "Bot check" },
-        ],
-      },
-    }),
-  );
   await page.route("**/api/saved/scrape", (route) =>
     route.fulfill({
       json: {
@@ -69,7 +59,7 @@ export const test = base.extend<Fixtures>({
 });
 
 export { expect };
-export const SCREENS = ["Listings", "Saved", "Sources"] as const;
+export const SCREENS = ["Listings", "Saved"] as const;
 
 export async function openTab(page: Page, name: (typeof SCREENS)[number]): Promise<void> {
   await page.getByRole("tab", { name: new RegExp(name) }).click();

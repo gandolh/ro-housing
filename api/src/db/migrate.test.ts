@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { addMissingColumns, backfillCardText } from "./migrate.ts";
+import { addMissingColumns, backfillCardText, dropRetiredSources } from "./migrate.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SCHEMA = readFileSync(join(here, "schema.sql"), "utf8");
@@ -170,5 +170,41 @@ describe("starred_at", () => {
     ]);
     expect(columns(db, "saved")).not.toContain("starred_at");
     expect(db.prepare("SELECT COUNT(*) AS n FROM saved").get()).toEqual({ n: 1 });
+  });
+});
+
+describe("dropRetiredSources", () => {
+  it("deletes imobiliare's and hitchmosher's rows, their listings and their price history, and keeps the feed's", () => {
+    const db = new Database(":memory:");
+    db.pragma("foreign_keys = ON");
+    db.exec(SCHEMA);
+    const source = db.prepare("INSERT INTO sources (id, display_name) VALUES (?, ?)");
+    const listing = db.prepare(
+      "INSERT INTO listings (source_id, source_uid, url, first_seen, last_seen) VALUES (?, ?, ?, 1, 1)",
+    );
+    const price = db.prepare("INSERT INTO price_history (listing_id, observed_at, price_eur) VALUES (?, 1, 90000)");
+    for (const [id, name] of [
+      ["imobiliare", "imobiliare.ro"],
+      ["hitchmosher", "hitchmosher.ro"],
+      ["imobiliare-feed", "imobiliare.ro (RSS)"],
+      ["storia", "storia.ro"],
+    ] as const) {
+      source.run(id, name);
+      for (const uid of ["a", "b"]) {
+        const row = listing.run(id, uid, `https://example.test/${id}/${uid}`);
+        price.run(row.lastInsertRowid);
+      }
+    }
+
+    expect(dropRetiredSources(db)).toEqual({ listings: 4, sources: 2 });
+
+    const ids = (sql: string) => (db.prepare(sql).all() as { id: string }[]).map((r) => r.id);
+    expect(ids("SELECT id FROM sources ORDER BY id")).toEqual(["imobiliare-feed", "storia"]);
+    expect(ids("SELECT DISTINCT source_id AS id FROM listings ORDER BY source_id")).toEqual([
+      "imobiliare-feed",
+      "storia",
+    ]);
+    expect(db.prepare("SELECT count(*) AS n FROM price_history").get()).toEqual({ n: 4 });
+    expect(dropRetiredSources(db)).toEqual({ listings: 0, sources: 0 });
   });
 });

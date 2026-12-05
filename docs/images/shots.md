@@ -8,7 +8,6 @@ All of them come from a throwaway clone of the repo with both dev servers runnin
 |---|---|---|---|---|
 | hero.webp | Listings with eleven listings and their price lines | Fresh seed, open the app | 1100×804 @2x, scaled to 1600 px wide | 2026-10-31 |
 | saved.webp | The Saved tab sorted by €/m² | Saved, empty the link box, Sort: €/m², low first; cropped to the tab with a 16 px margin | 1100×900 @2x, scaled to 1600 px | 2026-10-31 |
-| sources.webp | Sources, with imobiliare.ro failed | Sources; cropped to the tab with a 16 px margin | 1100×900 @2x, scaled to 1600 px | 2026-10-31 |
 | draft-phone.webp | A draft with one field edited | Saved, with `/api/saved/scrape` staged as in the next section; paste `https://www.exemplu.ro/oferta/apartament-2-camere-girocului`, Fetch details, set the price to `97.000`, type the note `Asked for 97.000 on the phone. Visit on Tuesday.`; cropped to the panel with a 12 px margin | 390×1200 @3x, scaled to 780 px | 2026-10-16 |
 | blocked-phone.webp | The bot-check notice and the empty form | Saved, no mock; paste `https://www.imobiliare.ro/oferta/apartament-de-vanzare-2-camere-timisoara-exemplu`, whose path is made up, and Fetch details; cropped from the panel's top to the price row | 390×1200 @3x, scaled to 780 px | 2026-10-16 |
 

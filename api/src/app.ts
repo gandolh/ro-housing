@@ -11,7 +11,6 @@ import { shutdown } from "./plugins/shutdown.ts";
 import { healthRoutes } from "./features/health/index.ts";
 import { importRoutes } from "./features/import/index.ts";
 import { listingsRoutes } from "./features/listings/index.ts";
-import { refreshRoutes } from "./features/refresh/index.ts";
 import { fillRoutes, savedRoutes } from "./features/saved/index.ts";
 import { sourcesRoutes } from "./features/sources/index.ts";
 
@@ -45,7 +44,6 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
   await app.register(healthRoutes);
   await app.register(sourcesRoutes);
   await app.register(listingsRoutes);
-  await app.register(refreshRoutes);
   if (config.importToken) await app.register(importRoutes, { token: config.importToken });
   await app.register(savedRoutes, { fillable: options.wicket !== undefined });
   if (options.wicket) await app.register(fillRoutes, { wicket: options.wicket });

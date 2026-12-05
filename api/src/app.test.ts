@@ -7,6 +7,7 @@ const { buildApp } = await import("./app.ts");
 const { loadConfig } = await import("./config.ts");
 const { db } = await import("./db/index.ts");
 const { openAccounts, seedUser } = await import("./plugins/accounts.ts");
+const { upsertListing } = await import("./features/listings/index.ts");
 
 const PUBLIC = "https://example.com";
 
@@ -35,7 +36,7 @@ describe("the API behind sign-in", () => {
       ["GET", "/api/listings"],
       ["GET", "/api/sources"],
       ["GET", "/api/saved"],
-      ["POST", "/api/refresh"],
+      ["PUT", "/api/listings/1/star"],
     ] as const) {
       const res = await app.inject({ method, url });
       expect(res.statusCode, `${method} ${url}`).toBe(401);
@@ -83,13 +84,14 @@ describe("the API behind sign-in", () => {
     expect(sources.statusCode).toBe(200);
     expect(sources.json().map((s: { id: string }) => s.id)).toContain("imobiliare-feed");
 
-    const save = await app.inject({
+    upsertListing("storia", { sourceUid: "s1", url: "https://example.com/1", raw: {} }, 1000);
+    const { id } = db.prepare("SELECT id FROM listings WHERE source_uid = 's1'").get() as { id: number };
+    const star = await app.inject({
       method: "PUT",
-      url: "/ro-housing-api/api/sources/storia",
+      url: `/ro-housing-api/api/listings/${id}/star`,
       headers: { cookie, origin: PUBLIC, host: "example.com" },
-      payload: { enabled: false },
     });
-    expect(save.statusCode).toBe(200);
+    expect(star.statusCode).toBe(204);
   });
 
   it("keeps the Host and Origin guards in front of the session", async () => {
@@ -97,9 +99,8 @@ describe("the API behind sign-in", () => {
     expect(rebound.statusCode).toBe(403);
     const otherSite = await app.inject({
       method: "PUT",
-      url: "/api/sources/storia",
+      url: "/api/listings/1/star",
       headers: { cookie, origin: "https://evil.example", host: "example.com" },
-      payload: { enabled: true },
     });
     expect(otherSite.statusCode).toBe(403);
   });

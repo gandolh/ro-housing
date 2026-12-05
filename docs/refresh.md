@@ -77,9 +77,9 @@ wait 30.
 [{ "id": "storia", "url": "https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara" }]
 ```
 
-They are public search pages, so the file is committed. The command ignores the Sources tab. An id must be in the
-registry (`api/src/adapters/index.ts`), and each id appears once. imobiliare.ro's search and hitchmosher stay out:
-the first shows a bot check, the second has a stale URL. imobiliare.ro comes in through its RSS feed only.
+They are public search pages, so the file is committed. An id must be in the registry (`api/src/adapters/index.ts`),
+and each id appears once. imobiliare.ro comes in through its RSS feed only: its search adapter and hitchmosher's were
+removed by brief 43 (the first showed a bot check, the second had a stale URL).
 
 ## The runbook
 

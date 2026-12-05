@@ -28,3 +28,12 @@ export function backfillCardText(db: Database.Database): number {
     )
     .run().changes;
 }
+
+const RETIRED_SOURCES: readonly string[] = ["imobiliare", "hitchmosher"];
+
+export function dropRetiredSources(db: Database.Database): { listings: number; sources: number } {
+  const marks = RETIRED_SOURCES.map(() => "?").join(", ");
+  const listings = db.prepare(`DELETE FROM listings WHERE source_id IN (${marks})`).run(...RETIRED_SOURCES).changes;
+  const sources = db.prepare(`DELETE FROM sources WHERE id IN (${marks})`).run(...RETIRED_SOURCES).changes;
+  return { listings, sources };
+}

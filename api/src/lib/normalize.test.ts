@@ -5,12 +5,10 @@ import {
   extractPrice,
   extractPriceEur,
   isPlusVat,
-  locationFromImobiliareUrl,
   parsePriceEur,
   parseRooms,
   parseSqm,
   slugFromUrl,
-  stripTrailingPrice,
 } from "./normalize.ts";
 
 describe("parsePriceEur", () => {
@@ -193,61 +191,6 @@ describe("imobiliare card price", () => {
 
   it("handles a single price correctly", () => {
     expect(extractPriceEur("Pret 125.000 €")).toBe(125000);
-  });
-});
-
-describe("stripTrailingPrice", () => {
-  it("removes a trailing price suffix", () => {
-    expect(stripTrailingPrice("Nu e doar un apartament. 125.000 €")).toBe("Nu e doar un apartament.");
-    expect(stripTrailingPrice("Apartament 2 camere zona X 109.000 € 131.890 € Preț vechi")).toBe(
-      "Apartament 2 camere zona X",
-    );
-  });
-
-  it("returns the cleaned title unchanged when no price suffix is present", () => {
-    expect(stripTrailingPrice("  Apartament  2  camere  zona X  ")).toBe("Apartament 2 camere zona X");
-  });
-
-  it("returns undefined for empty input", () => {
-    expect(stripTrailingPrice("")).toBeUndefined();
-    expect(stripTrailingPrice(null)).toBeUndefined();
-  });
-});
-
-describe("locationFromImobiliareUrl", () => {
-  it("extracts the neighborhood from a standard apartment URL", () => {
-    expect(
-      locationFromImobiliareUrl(
-        "https://www.imobiliare.ro/oferta/apartament-de-vanzare-timisoara-lipovei-2-camere-275346765",
-      ),
-    ).toBe("lipovei");
-
-    expect(
-      locationFromImobiliareUrl(
-        "https://www.imobiliare.ro/oferta/apartament-de-vanzare-timisoara-complex-studentesc-3-camere-275550351",
-      ),
-    ).toBe("complex studentesc");
-  });
-
-  it('handles the "mobilat" prefix in the slug', () => {
-    expect(
-      locationFromImobiliareUrl(
-        "https://www.imobiliare.ro/oferta/apartament-de-vanzare-timisoara-aradului-mobilat-3-camere-271420872",
-      ),
-    ).toBe("aradului");
-  });
-
-  it("handles garsoniera URLs", () => {
-    expect(
-      locationFromImobiliareUrl(
-        "https://www.imobiliare.ro/oferta/garsoniera-de-vanzare-timisoara-torontalului-424-mp-199190533",
-      ),
-    ).toBe("torontalului");
-  });
-
-  it("returns undefined for unrecognized url shapes", () => {
-    expect(locationFromImobiliareUrl("https://example.com/foo")).toBeUndefined();
-    expect(locationFromImobiliareUrl("not-a-url")).toBeUndefined();
   });
 });
 

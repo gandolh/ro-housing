@@ -14,15 +14,16 @@ describe("a fresh database's sources", () => {
     expect(enabledOf("imobiliare-feed")).toBe(1);
   });
 
-  it("starts with imobiliare.ro's search unticked", () => {
-    expect(enabledOf("imobiliare")).toBe(0);
+  it("starts without the two retired sources", () => {
+    expect(enabledOf("imobiliare")).toBeUndefined();
+    expect(enabledOf("hitchmosher")).toBeUndefined();
   });
 
   it("keeps a row's tick box when the seed runs again", () => {
-    db.prepare("UPDATE sources SET enabled = 1 WHERE id = 'imobiliare'").run();
+    db.prepare("UPDATE sources SET enabled = 1 WHERE id = 'blitz'").run();
     db.prepare("UPDATE sources SET enabled = 0 WHERE id = 'storia'").run();
     seedSources(db);
-    expect(enabledOf("imobiliare")).toBe(1);
+    expect(enabledOf("blitz")).toBe(1);
     expect(enabledOf("storia")).toBe(0);
   });
 });

@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADAPTER_REGISTRY } from "../adapters/index.ts";
 import { databasePath } from "../config.ts";
-import { addMissingColumns, backfillCardText } from "./migrate.ts";
+import { addMissingColumns, backfillCardText, dropRetiredSources } from "./migrate.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DB_PATH = databasePath();
@@ -43,5 +43,11 @@ if (currentVersion < 2) {
   db.transaction(() => {
     backfillCardText(db);
     db.pragma("user_version = 2");
+  })();
+}
+if (currentVersion < 3) {
+  db.transaction(() => {
+    dropRetiredSources(db);
+    db.pragma("user_version = 3");
   })();
 }

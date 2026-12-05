@@ -295,6 +295,24 @@ database the owner refreshes), what goes and the order of the briefs, is
   is the server's side of it, and the listing answer carries `starred` and `gone`. The Refresh prompt's results address
   leaves `starred` out, since it describes what to scrape, not what the owner keeps.
 
+### Refreshing moved to the owner's computer, and the Sources tab went
+
+Brief 43 (2026-12-05). `npm run refresh` on the owner's computer is the only way listings come in: the Listings tab's
+Refresh button, `POST /api/refresh` and its per-source result strip went, so the 2026-11-04 "Refresh stays
+button-only" on the VPS no longer holds. The Sources tab and `PUT /api/sources/:id` went with it: the search URLs live
+in `api/src/scrape/sources.json`, and the tick boxes meant nothing once the server stopped scraping. `GET /api/sources`
+stays for the source select, the failed line and the Refresh prompt, without `searchUrl` and `enabled`; those read only
+the sources that have run (`lastRunAt` set). The two columns stay in the table, unread: there is no migration
+framework, and dropping a column buys nothing. The approved Sources layout in [design.md](design.md) retires.
+
+imobiliare.ro's search adapter (blocked since 2026-10-16) and hitchmosher.ro's (off, its URL stale) were removed, with
+their tests. A one-off change under `user_version` 3 deleted their source rows and listings; their price history went
+with them (`ON DELETE CASCADE`). The RSS feed's rows (`imobiliare-feed`) stay.
+
+The brief waited on the owner's first live refresh through the import. On 2026-12-05 the owner asked for the box to be
+simulated in Docker instead and the code written; the import half ran there, through Caddy (the live sites are not
+reachable from the build session). The first live refresh is now an owner step of the rollout.
+
 ### The Report button is dropped
 
 The Report button wrote one Markdown file per report into `issues/` for Claude to read. It had been hidden on the VPS since brief 33, and the owner now files work as briefs, so the button, its routes, `RO_HOUSING_DISABLE_ISSUES` and `RO_HOUSING_ISSUES_DIR` went (brief 42). Reports already in `/data/issues` on the box stay; nothing deletes them.

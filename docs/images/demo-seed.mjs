@@ -30,19 +30,13 @@ const db = new Database(join(resolve(root), "data", "ro-housing.db"));
 const DAY = 86_400_000;
 const now = Date.now();
 
-const SEARCH_URLS = {
-  storia: "https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara",
-  imobiliare: "https://www.imobiliare.ro/vanzare-apartamente/timisoara",
-  foxfort: "https://foxfort.ro/vanzare-apartamente/timisoara",
-  apostu: "https://www.apostuestate.ro/",
-  primum: "https://www.primum.ro/",
-  district: "https://districtestate.ro/proprietati/",
-};
+const RAN = ["storia", "blitz", "foxfort", "apostu", "primum", "district"];
+const FAILED = "blitz";
 
 const LISTINGS = [
   ["storia", "Apartament 2 camere, Soarelui, centrală proprie", 2, 52, "Soarelui", 21, [92000, 92000, 89000]],
   [
-    "imobiliare",
+    "blitz",
     "Apartament 3 camere decomandat, Circumvalațiunii",
     3,
     68,
@@ -57,19 +51,17 @@ const LISTINGS = [
   ["primum", "Apartament 2 camere, Calea Aradului, lift", 2, 50, "Calea Aradului", 14, [108000, 108000, 108000]],
   ["district", "Apartament 4 camere, Elisabetin, casă interbelică", 4, 112, "Elisabetin", 26, [255000, 249000, 245000]],
   ["storia", "Apartament 3 camere, Dâmbovița, renovat", 3, 64, "Dâmbovița", 6, [112000, 109000]],
-  ["imobiliare", "Garsonieră, Lipovei, etaj 1", 1, 28, "Lipovei", 1, [47000]],
+  ["blitz", "Garsonieră, Lipovei, etaj 1", 1, 28, "Lipovei", 1, [47000]],
   ["storia", "Apartament 3 camere, Take Ionescu, două băi", 3, 80, "Take Ionescu", 19, [165000, 162000, 159000]],
 ];
 
 const runAt = now - 60_000;
 
-const enable = db.prepare(
-  `UPDATE sources SET enabled = 1, search_url = ?, last_run_at = ?, last_run_ok = ?, last_run_count = ? WHERE id = ?`,
-);
-for (const [id, url] of Object.entries(SEARCH_URLS)) {
-  const failed = id === "imobiliare";
+const markRun = db.prepare(`UPDATE sources SET last_run_at = ?, last_run_ok = ?, last_run_count = ? WHERE id = ?`);
+for (const id of RAN) {
+  const failed = id === FAILED;
   const found = LISTINGS.filter(([source, , , , , , , opts]) => source === id && !opts?.goneDays).length;
-  enable.run(url, runAt, failed ? 0 : 1, failed ? null : found, id);
+  markRun.run(runAt, failed ? 0 : 1, failed ? null : found, id);
 }
 
 const insertListing = db.prepare(`

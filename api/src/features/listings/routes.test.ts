@@ -43,7 +43,7 @@ describe("GET /api/listings", () => {
     );
     upsertListing("storia", { sourceUid: "s1", url: "https://example.com/1", priceEur: 110000, raw: {} }, 2000);
     upsertListing(
-      "imobiliare",
+      "imobiliare-feed",
       { sourceUid: "i1", url: "https://example.com/2", priceEur: 90000, pricePlusVat: true, raw: {} },
       1500,
     );
@@ -75,7 +75,9 @@ describe("GET /api/listings", () => {
     expect((await list("?sort=priceAsc")).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["i1", "s1"]);
     expect((await list("?sort=priceDesc")).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["s1", "i1"]);
     expect((await list()).json<Listing[]>().map((l) => l.sourceUid)).toEqual(["i1", "s1"]);
-    expect((await list("?source=imobiliare")).json<Listing[]>().map((l) => l.sourceId)).toEqual(["imobiliare"]);
+    expect((await list("?source=imobiliare-feed")).json<Listing[]>().map((l) => l.sourceId)).toEqual([
+      "imobiliare-feed",
+    ]);
     expect((await list("?source=nope")).json()).toEqual([]);
   });
 

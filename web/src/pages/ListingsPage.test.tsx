@@ -11,8 +11,6 @@ function source(over: Partial<Source>): Source {
   return {
     id: "storia",
     displayName: "storia.ro",
-    searchUrl: "https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara",
-    enabled: true,
     lastRunAt: RUN,
     lastRunOk: true,
     lastRunCount: null,
@@ -107,96 +105,32 @@ describe("<ListingsPage> staleness", () => {
     expect(age).toHaveLength(4);
     expect(screen.getAllByTitle(/not found by its source’s last refresh/)).toHaveLength(2);
   });
-
-  it("says so when Refresh fails, and dims nothing new", async () => {
-    const calls = mockApi({
-      "GET /api/listings": () => [200, LISTINGS],
-      "GET /api/sources": () => [200, SOURCES],
-      "POST /api/refresh": () => [500, { error: "database is locked" }],
-    });
-    const user = userEvent.setup();
-    render(<ListingsPage />);
-    await screen.findByText("Seen in the last run");
-
-    await user.click(screen.getByRole("button", { name: "Refresh" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Refresh failed. Database is locked");
-    expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
-    expect(row(/Seen in the last run/)).not.toHaveAttribute("data-stale");
-    expect(row(/Seen in the last good run/)).not.toHaveAttribute("data-stale");
-    expect(calls.filter((c) => c === "GET /api/listings")).toHaveLength(1);
-  });
-
-  it("says when another Refresh is already running (409)", async () => {
-    mockApi({
-      "GET /api/listings": () => [200, LISTINGS],
-      "GET /api/sources": () => [200, SOURCES],
-      "POST /api/refresh": () => [409, { error: "a refresh is already running" }],
-    });
-    const user = userEvent.setup();
-    render(<ListingsPage />);
-    await screen.findByText("Seen in the last run");
-
-    await user.click(screen.getByRole("button", { name: "Refresh" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Another Refresh is already running. Try again when it has finished.",
-    );
-  });
 });
 
-describe("<ListingsPage> a Refresh that finds nothing", () => {
-  it("warns about the source, and its listings are not dimmed by that run", async () => {
-    let refreshed = false;
-    const after = [
-      source({ lastRunAt: RUN + DAY, lastRunCount: 0 }),
-      source({ id: "imobiliare", displayName: "imobiliare.ro", lastRunOk: false }),
-    ];
+describe("<ListingsPage> the sources that have run", () => {
+  it("names a source that failed on its last run, and leaves one that never ran out of the band and the select", async () => {
     mockApi({
       "GET /api/listings": () => [200, LISTINGS],
-      "GET /api/sources": () => [200, refreshed ? after : SOURCES],
-      "POST /api/refresh": () => {
-        refreshed = true;
-        return [
-          200,
-          {
-            perSource: [
-              { id: "storia", ok: true, count: 0, warning: "no listings found" },
-              { id: "imobiliare", ok: false, count: 0, errorMsg: "HTTP 403" },
-            ],
-          },
-        ];
-      },
+      "GET /api/sources": () => [
+        200,
+        [
+          source({}),
+          source({ id: "foxfort", displayName: "foxfort.ro", lastRunOk: false }),
+          source({ id: "blitz", displayName: "blitz.ro", lastRunAt: null, lastRunOk: null }),
+        ],
+      ],
     });
     const user = userEvent.setup();
     render(<ListingsPage />);
-    await screen.findByText("Seen in the last run");
 
-    await user.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(await screen.findByText("foxfort.ro failed on its last run")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Refresh prompt/ })).toBeInTheDocument();
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "storia.ro found no listings. The search URL or the site's page may have changed",
-    );
-    expect(screen.getByText("empty")).toBeInTheDocument();
-    expect(screen.getByText("failed")).toBeInTheDocument();
-    await vi.waitFor(() => expect(row(/Seen in the last run/)).not.toHaveAttribute("data-stale"));
-    expect(row(/Gone since three days/)).toHaveAttribute("data-stale");
-  });
-
-  it("no warning when every source found listings", async () => {
-    mockApi({
-      "GET /api/listings": () => [200, LISTINGS],
-      "GET /api/sources": () => [200, SOURCES],
-      "POST /api/refresh": () => [200, { perSource: [{ id: "storia", ok: true, count: 4 }] }],
-    });
-    const user = userEvent.setup();
-    render(<ListingsPage />);
-    await screen.findByText("Seen in the last run");
-
-    await user.click(screen.getByRole("button", { name: "Refresh" }));
-
-    expect(await screen.findByText("ok")).toBeInTheDocument();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Source" }));
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent ?? "");
+    expect(options.some((o) => o.startsWith("foxfort.ro"))).toBe(true);
+    expect(options.some((o) => o.startsWith("blitz.ro"))).toBe(false);
   });
 });
 

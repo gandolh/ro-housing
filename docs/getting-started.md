@@ -34,7 +34,7 @@ another account is another `npm run seed`. "Sign in with Ward" shows on the logi
 `WARD_OIDC_*` settings are set, which Ward's local seed writes ([owner-setup.md](owner-setup.md),
 "Local development").
 
-When an update adds a column (the first, `price_plus_vat`, came on 2026-10-27), the API adds it to an existing `data/ro-housing.db` on its next start; there is nothing to run by hand. The accounts and sessions live in the same file, in ward-auth's own `auth_*` tables. On its first start (or the seed's) the API creates `data/ro-housing.db`, with the ten sources from the scraper registry (nine search sites and imobiliare.ro's RSS feed). It is gitignored. To start over, stop the API and delete `data/ro-housing.db*`.
+When an update adds a column (the first, `price_plus_vat`, came on 2026-10-27), the API adds it to an existing `data/ro-housing.db` on its next start; there is nothing to run by hand. The accounts and sessions live in the same file, in ward-auth's own `auth_*` tables. On its first start (or the seed's) the API creates `data/ro-housing.db`, with the eight sources from the scraper registry (seven search sites and imobiliare.ro's RSS feed). It is gitignored. To start over, stop the API and delete `data/ro-housing.db*`.
 
 ## Settings
 
@@ -58,16 +58,15 @@ The web app is built for `/ro-housing/`; `RO_HOUSING_BASE` moves it at build tim
 
 ## First use
 
-1. **Sources.** Tick the sites you want and paste a search-results URL from each, such as `https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara`, then press Save. storia.ro and the imobiliare.ro RSS feed start ticked; imobiliare.ro's search page (which answers 403) and the seven agency sites start unticked.
-2. **Listings.** Press Refresh. The scrapers run one site after another, and a strip above the table says how many listings each site gave or why it failed. Every Refresh adds a point to each listing's price history.
-3. **Saved.** Paste one listing's link and press Fetch details, or press "save" on a row in Listings. Check the draft, fill the gaps, add a note and press Save. A link that is already saved shows "Already saved" with Edit instead of fetching again.
+1. **Listings.** Run `npm run refresh` ([Refreshing](#refreshing), below). The scrapers run one site after another on your computer, the command prints how many listings each site gave or why it failed, and the table shows them. A changed price adds a point to the listing's price history.
+2. **Saved.** Paste one listing's link and press Fetch details, or press "save" on a row in Listings. Check the draft, fill the gaps, add a note and press Save. A link that is already saved shows "Already saved" with Edit instead of fetching again.
 
-Nothing runs in the background: the data is as fresh as your last Refresh.
+Nothing runs in the background: the data is as fresh as your last `npm run refresh`.
 
 ## Refreshing
 
 `npm run refresh` at the repo root runs the scrapers on your computer and sends each source's listings to the app
-through its import route. It replaces the Refresh button, which stays until brief 43. [refresh.md](refresh.md) has the
+through its import route. It replaced the Refresh button, which brief 43 removed. [refresh.md](refresh.md) has the
 flags, the output, the exit codes and the steps Claude Code follows when a source breaks.
 
 It reads two settings from the environment, else from `~/.config/ro-housing/env`, never from the repo's `.env`:
@@ -78,7 +77,7 @@ RO_HOUSING_IMPORT_TOKEN=<the API's import token>     # the value in vps-deploy's
 ```
 
 Make the file once and `chmod 600` it. The search URLs live in `api/src/scrape/sources.json`, one per source, in run
-order; the command ignores the Sources tab. To try it against the local API without touching any site, start the API
+order. To try it against the local API without touching any site, start the API
 with a made-up `RO_HOUSING_IMPORT_TOKEN` of 32 characters or more and run
 `npm run refresh -- --from api/src/scrape/fixtures/sample-run.jsonl` with `RO_HOUSING_URL=http://127.0.0.1:3000` and
 the same token set on the command line, so a settings file pointing at the VPS isn't used
@@ -117,5 +116,5 @@ and need no build. What each test file covers: [testing.md](testing.md).
 - **"Can't reach the API: is it running?"** in place of a list. The web app is up but the API is not, or it stopped. Start it in its terminal (`cd api && npm run dev`) and press Retry.
 - **`Port 5173 is in use, trying another one...`** Something else holds the port, often an earlier Vite. Vite moves to the next free port and prints it, and the app works there too: its proxy passes the page's own origin on as `PUBLIC_ORIGIN`. Ward's local client only knows port 5173, so "Sign in with Ward" needs 5173 free.
 - **`requests for other host names are refused`** (403) from the API. The request was addressed to a name other than `localhost`, `127.0.0.1` or `[::1]`, such as the computer's network name. That check stops DNS rebinding. Use one of those names, or start the API with `HOST` set to the address you use.
-- **imobiliare.ro gives nothing.** Since 2026-10-16 it answers plain requests with a Cloudflare block and headless Chromium with a CAPTCHA, so its search scraper fails and a pasted imobiliare link opens an empty form. The app does not try to get past either. Notes in [adapters.md](adapters.md).
-- **A site's column goes empty after a Refresh.** Its markup changed. [adapters.md](adapters.md) says how to fix a scraper.
+- **imobiliare.ro gives nothing.** Since 2026-10-16 it answers plain requests with a Cloudflare block and headless Chromium with a CAPTCHA, so its search scraper was removed (brief 43) and a pasted imobiliare link opens an empty form. The app does not try to get past either. Notes in [adapters.md](adapters.md).
+- **A site's listings stop coming in after a refresh.** Its markup changed. [adapters.md](adapters.md) says how to fix a scraper.

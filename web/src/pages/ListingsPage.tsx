@@ -5,13 +5,11 @@ import { Icon } from "../components/Icon.tsx";
 import { RefreshPrompt } from "../components/RefreshPrompt.tsx";
 import { LastRun } from "../components/RunStatus.tsx";
 import { Island, IslandHead } from "../components/ui/Panel.tsx";
-import { Badge } from "../components/ui/Badge.tsx";
-import { Button } from "../components/ui/Button.tsx";
 import { Field, FieldLabel } from "../components/ui/Field.tsx";
 import { Input } from "../components/ui/Input.tsx";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../components/ui/Select.tsx";
 import { ToggleGroup } from "../components/ui/ToggleGroup.tsx";
-import { ApiError, api, apiErrorMessage, type Listing, type RefreshResult, type Source } from "../api.ts";
+import { api, apiErrorMessage, type Listing, type Source } from "../api.ts";
 import {
   EMPTY_SEARCH,
   cleanPrice,
@@ -69,23 +67,17 @@ export function ListingsPage() {
   const [sources, setSources] = useState<Source[]>([]);
   const [search, setSearch] = useState<Search>(() => loadSearch(window.location.search));
   const [draft, setDraft] = useState({ q: search.q, maxPrice: search.maxPrice });
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastResult, setLastResult] = useState<RefreshResult | null>(null);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ error: unknown } | null>(null);
   const [starError, setStarError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const latest = useRef(0);
 
-  const sourceLabels = useMemo(
-    () =>
-      Object.fromEntries([["", "All sources"], ...sources.map((s) => [s.id, s.displayName])]) as Record<string, string>,
-    [sources],
-  );
+  const ran = useMemo(() => sources.filter((s) => s.lastRunAt !== null), [sources]);
 
-  const emptySources = (lastResult?.perSource ?? [])
-    .filter((p) => p.ok && p.count === 0)
-    .map((p) => sourceLabels[p.id] ?? p.id);
+  const sourceLabels = useMemo(
+    () => Object.fromEntries([["", "All sources"], ...ran.map((s) => [s.id, s.displayName])]) as Record<string, string>,
+    [ran],
+  );
 
   const reload = useCallback(async () => {
     const mine = ++latest.current;
@@ -133,24 +125,6 @@ export function ListingsPage() {
     setSearch(EMPTY_SEARCH);
   };
 
-  const refresh = async () => {
-    setRefreshing(true);
-    setRefreshError(null);
-    try {
-      setLastResult(await api.refresh());
-    } catch (err) {
-      setRefreshError(
-        err instanceof ApiError && err.status === 409
-          ? "Another Refresh is already running. Try again when it has finished."
-          : `Refresh failed. ${apiErrorMessage(err)}`,
-      );
-      return;
-    } finally {
-      setRefreshing(false);
-    }
-    await reload();
-  };
-
   const star = async (listing: Listing, starred: boolean) => {
     setStarError(null);
     try {
@@ -161,7 +135,7 @@ export function ListingsPage() {
     }
   };
 
-  const failed = sources.filter((s) => s.enabled && s.lastRunOk === false).map((s) => s.displayName);
+  const failed = ran.filter((s) => s.lastRunOk === false).map((s) => s.displayName);
 
   return (
     <Island aria-label="Listings">
@@ -231,7 +205,7 @@ export function ListingsPage() {
               </SelectTrigger>
               <SelectPopup className="min-w-72">
                 <SelectItem value="">All sources</SelectItem>
-                {sources.map((s) => (
+                {ran.map((s) => (
                   <SelectItem key={s.id} value={s.id} detail={<LastRun source={s} />}>
                     {s.displayName}
                   </SelectItem>
@@ -266,14 +240,6 @@ export function ListingsPage() {
               </span>
             )}
             <RefreshPrompt search={search} sources={sources} />
-            <Button
-              onClick={() => void refresh()}
-              disabled={refreshing}
-              className="h-10 max-[820px]:h-12 max-[820px]:px-2 max-[820px]:text-base"
-            >
-              <Icon name="refresh" />
-              {refreshing ? "Refreshing…" : "Refresh"}
-            </Button>
           </div>
         </div>
 
@@ -289,37 +255,6 @@ export function ListingsPage() {
         <p role="alert" className="m-3 border border-bad bg-bad-soft px-3 py-2 text-xs text-bad">
           {starError}
         </p>
-      )}
-
-      {refreshError && (
-        <p role="alert" className="m-3 border border-bad bg-bad-soft px-3 py-2 text-xs text-bad">
-          {refreshError}
-        </p>
-      )}
-
-      {lastResult && (
-        <div className="m-3 border border-rule bg-panel px-3 py-2 text-xs">
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {lastResult.perSource.map((p) => {
-              const empty = p.ok && p.count === 0;
-              return (
-                <span key={p.id} className="inline-flex items-center gap-1.5">
-                  <Badge tone={!p.ok ? "bad" : empty ? "warn" : "ok"}>
-                    {!p.ok ? "failed" : empty ? "empty" : "ok"}
-                  </Badge>
-                  <span className="text-ink-dim">{p.id}:</span>
-                  <span>{p.ok ? p.count : (p.errorMsg ?? "failed")}</span>
-                </span>
-              );
-            })}
-          </div>
-          {emptySources.length > 0 && (
-            <p role="status" className="mt-2 text-warn">
-              {emptySources.join(", ")} found no listings. The search URL or the site&apos;s page may have changed;
-              check it on Sources. Their earlier listings are not dimmed.
-            </p>
-          )}
-        </div>
       )}
 
       {loadError ? (

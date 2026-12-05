@@ -32,8 +32,6 @@ function storia(over: Partial<Source> = {}): Source {
   return {
     id: "storia",
     displayName: "storia.ro",
-    searchUrl: null,
-    enabled: true,
     lastRunAt: null,
     lastRunOk: null,
     lastRunCount: null,
@@ -96,27 +94,15 @@ describe("<App> tabs", () => {
     expect(calls.filter((c) => c === "GET /api/saved")).toHaveLength(1);
   });
 
-  it("keeps unsaved Sources edits, and re-reads the last runs when Sources opens again", async () => {
-    let sources = [storia()];
+  it("has two tabs, Listings and Saved, and no Refresh button", async () => {
     mockApi({
       "GET /api/listings": () => [],
-      "GET /api/sources": () => sources,
+      "GET /api/sources": () => [storia()],
       "GET /api/saved": () => [],
     });
-    const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole("tab", { name: "Sources" }));
-    const url = await screen.findByRole("textbox");
-    await user.type(url, "https://www.storia.ro/ro/rezultate");
-    expect(screen.getByText("1 unsaved")).toBeInTheDocument();
-
-    sources = [storia({ lastRunAt: Date.now(), lastRunOk: false })];
-    await user.click(screen.getByRole("tab", { name: "Listings" }));
-    await user.click(screen.getByRole("tab", { name: "Sources" }));
-
-    expect(await screen.findByText("failed")).toBeInTheDocument();
-    expect(screen.getByRole("textbox")).toHaveValue("https://www.storia.ro/ro/rezultate");
-    expect(screen.getByText("1 unsaved")).toBeInTheDocument();
+    expect((await screen.findAllByRole("tab")).map((t) => t.textContent)).toEqual(["Listings", "Saved"]);
+    expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
   });
 });

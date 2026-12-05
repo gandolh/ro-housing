@@ -3,8 +3,6 @@ import { API_BASE } from "./base.ts";
 export interface Source {
   id: string;
   displayName: string;
-  searchUrl: string | null;
-  enabled: boolean;
   lastRunAt: number | null;
   lastRunOk: boolean | null;
   lastRunCount: number | null;
@@ -26,16 +24,6 @@ export interface Listing {
   starred: boolean;
   gone: boolean;
   history: { observedAt: number; priceEur: number | null }[];
-}
-
-export interface RefreshResult {
-  perSource: {
-    id: string;
-    ok: boolean;
-    count: number;
-    errorMsg?: string;
-    warning?: string;
-  }[];
 }
 
 export const PARTITIONINGS = ["decomandat", "semidecomandat", "nedecomandat", "circular"] as const;
@@ -145,12 +133,6 @@ async function jsonOrApiError<T>(res: Response): Promise<T> {
 
 export const api = {
   listSources: () => apiFetch("/api/sources").then(jsonOrApiError<Source[]>),
-  updateSource: (id: string, patch: { searchUrl?: string | null; enabled?: boolean }) =>
-    apiFetch(`/api/sources/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    }).then(jsonOrApiError<{ ok: true }>),
   listListings: (params: {
     q?: string;
     maxPrice?: number;
@@ -172,7 +154,6 @@ export const api = {
     const res = await apiFetch(`/api/listings/${id}/star`, { method: starred ? "PUT" : "DELETE" });
     if (!res.ok) await jsonOrApiError<never>(res);
   },
-  refresh: () => apiFetch("/api/refresh", { method: "POST" }).then(jsonOrApiError<RefreshResult>),
   scrapeLink: (url: string) =>
     apiFetch("/api/saved/scrape", {
       method: "POST",

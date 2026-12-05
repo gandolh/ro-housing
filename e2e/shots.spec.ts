@@ -133,11 +133,6 @@ test.describe("undrawn screens", () => {
       await page.waitForTimeout(300);
       await shoot(page, "fill-gaps");
       await page.getByRole("button", { name: "Discard" }).first().click();
-
-      await openTab(page, "Listings");
-      await page.route("**/api/refresh", () => undefined);
-      await page.getByRole("button", { name: "Refresh" }).click();
-      await shoot(page, "refreshing");
     });
 
     test(`empty and error states ${size.w}`, async ({ app: page }) => {
@@ -160,8 +155,6 @@ test.describe("undrawn screens", () => {
       await shoot(page, "listings-error");
       await openTab(page, "Saved");
       await shoot(page, "saved-error");
-      await openTab(page, "Sources");
-      await shoot(page, "sources-error");
     });
   }
 });
