@@ -78,3 +78,31 @@ All settled. None of them is open.
 
 - Asked 2026-12-02 (owner): shared code gathered as libraries in one repository and vendored as compiled copies.
   The theme library, its options and the five follow-up switches are task 54's and task 59's calls.
+
+## Outcome (2026-12-05)
+
+Built in dffb561. `web/vendor/theme/` holds theme 1.0.0. `web/src/theme.ts` is
+`createThemeStore({ app: "ro-housing", carryOverBareKey: true })` with `getTheme`, `setTheme` and `useTheme`, plus
+`export type { Theme }`, and keeps `THEMES`; `readTheme`, `saveTheme` and `applyTheme` are gone.
+`ThemeSwitch.tsx` drops its `useState` and passes `value={useTheme()}` and `onValueChange={setTheme}`.
+`web/vite.config.ts` adds `themeBoot` with the same options and `web/index.html` has no inline script. The store
+tests re-import the module after `vi.resetModules()` for each stored state and keep every case; the boot-script cases
+run `themeBootScript` with the same options and keep their expectations, plus one that `index.html` holds no inline
+script. `docs/decisions.md`'s theme entry says where the store and the script come from now.
+
+- **Checks run:** `npm run check` exit 0 (`web/src/theme.test.ts` 14 of 14). `npx vite build` in `web/`: the built
+  `<head>` holds the boot script. `e2e/floor.spec.ts`'s "the theme switch: Light, Dark and System, and the island's
+  shadow follows" passed unchanged, against the API on a scratch database with a throwaway account and
+  `docs/images/demo-seed.mjs`'s 11 listings, and Vite in `web/` over it, as `docs/testing.md` says. `bash corpus/lint.sh`
+  passed.
+- **Checks skipped:** `brief-board` calls (not reachable from this session).
+- **Setup notes:** the API's `postinstall` (`playwright install chromium`) could not download from this session's
+  network, so `api/` was installed with `npm ci --ignore-scripts` and `npm rebuild better-sqlite3`. Node here is 22,
+  the repo asks for 24; every check passed.
+- **Deviations:** the `libraries` repository is local to the owner's machine and was not reachable, so the copy was
+  not written by `npm run vendor -- theme ro-housing/web`. It is wicket's vendored theme 1.0.0 (written by that script
+  on 2026-12-04), byte for byte, with the README's "Vendored with" line naming `ro-housing/web`, the one line the
+  script writes per consumer.
+- **Owner steps:** from the libraries checkout, `npm run vendor -- theme ro-housing/web`, then
+  `git diff --stat web/vendor/theme` here should be empty. Then `node cli.ts ro-housing deploy` from the vps-deploy
+  checkout (the web build only).
