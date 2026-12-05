@@ -1,6 +1,6 @@
 ---
 summary: Where ro-housing's work stands on 2026-11-04, per area. The 2026-10-20 sweep's fixes built 2026-10-27 and the Host check 2026-10-28; on 2026-11-04 the Firecrawl research closed (01) and briefs 13 to 17 and 19 were built (hitchmosher note, extractor rules, empty-Refresh warning, imobiliare's RSS feed, ready for the VPS with sign-in and a container, the container running built JavaScript). The owner deployed it on 2026-11-05 and linked Ward. 18, Fill the gaps through Wicket, built 2026-11-05, not deployed: it needs ro-housing's Wicket token in vps-deploy's secrets. 20, every hop of a fetch checked and Chromium kept off local addresses, built 2026-11-06, not deployed. 25, the redesign "The console, re-ruled", built 2026-11-13, awaits a deploy (`deploy`). 26, a refresh and a Wicket poll aborted on shutdown, built 2026-11-13, awaits a deploy (`server`).
-updated: 2026-12-02
+updated: 2026-12-05
 ---
 
 # Status: 2026-11-04
@@ -39,6 +39,8 @@ Brief 41 (2026-12-02): Listings has a Refresh prompt button; its dialog holds a 
 
 Brief 44 (2026-12-02): each listing has a star toggle in place of Save, and Listings has a Starred filter (`starred=1`, gone listings included). New column `listings.starred_at`; needs `node cli.ts ro-housing all`; see [log.md](../log.md).
 
+Brief 43 (2026-12-05): the Refresh button, `POST /api/refresh`, the Sources tab, `PUT /api/sources/:id` and the imobiliare.ro search and hitchmosher.ro adapters are gone; `user_version` 3 deletes those two sources' rows and listings. Built and checked on a Docker copy of the box, not after a live `npm run refresh` (the owner's call, 2026-12-05). Needs `node cli.ts ro-housing all`; see [log.md](../log.md).
+
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 
 ## By area
@@ -63,22 +65,22 @@ Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop
 - **Single listing pages** (2026-11-04). The extractor reads a price from JSON-LD offers and from a
   bare line under the title, and keeps a zone on its line
   ([14](../briefs/done/14-extractor-price-and-zone-rules.md)).
-- **Listings and staleness** (2026-10-27, 2026-11-04). Stale rows come from each source's last run; a
-  failed Refresh says so; a second Refresh during a run gets 409; a run that finds no listings
-  shows as EMPTY and dims nothing ([15](../briefs/done/15-empty-refresh-warning.md)).
+- **Listings and staleness** (2026-10-27, 2026-11-04, 2026-12-05). Stale rows come from each source's last run;
+  a source whose last run failed is named in the head band. There is no Refresh button since brief 43: listings
+  arrive through `npm run refresh` and the import ([43](../briefs/done/43-refresh-and-sources-leave-the-server.md)).
 - **Web app resilience** (2026-10-27). Tab pages stay mounted; with the API down each page shows
   "Can't reach the API" with Retry; a second Fetch details over an edited draft asks first.
 - **Scraping** (2026-10-27). A failed or disconnected Chromium is relaunched on the next call.
 - **imobiliare.ro's RSS feed** (2026-11-04). A source that lists new Timișoara flats for sale,
-  title and link only, once per Refresh; no listing page fetched
-  ([16](../briefs/done/16-imobiliare-rss-feed.md)). Since 2026-11-28 a fresh database starts with
-  the feed ticked and imobiliare.ro's search page, which answers 403, unticked
-  ([34](../briefs/done/34-imobiliare-search-starts-unticked.md)).
+  title and link only, once per `npm run refresh`; no listing page fetched
+  ([16](../briefs/done/16-imobiliare-rss-feed.md)). imobiliare.ro's search page, which answers 403, lost its
+  adapter and its rows on 2026-12-05 ([43](../briefs/done/43-refresh-and-sources-leave-the-server.md)).
 - **The Report button** (2026-12-02). Dropped: the button, the issue routes, the two settings and
   `docs/issues.md` are gone; reports already on the box stay
   ([42](../briefs/done/42-the-report-button-goes.md)).
-- **hitchmosher.ro** (2026-11-04). Off by the owner's choice; its default search URL is stale
-  ([13](../briefs/done/13-hitchmosher-stale-search-url-note.md), [docs/adapters.md](../../docs/adapters.md)).
+- **hitchmosher.ro** (2026-12-05). Removed with its rows; it had been off by the owner's choice with a stale
+  search URL ([13](../briefs/done/13-hitchmosher-stale-search-url-note.md),
+  [43](../briefs/done/43-refresh-and-sources-leave-the-server.md)).
 - **Research** (2026-11-04). [01](../briefs/done/01-research-firecrawl-and-ollama.md) closed: no
   Firecrawl (too heavy here; [docs/research-firecrawl-ollama.md](../../docs/research-firecrawl-ollama.md)
   says what it would take on a bigger machine), a model only on request (brief 18).

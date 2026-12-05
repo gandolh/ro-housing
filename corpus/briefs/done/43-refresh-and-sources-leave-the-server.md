@@ -109,3 +109,42 @@ All settled. None of them is open.
 - Asked 2026-12-02 (owner): "drop unneded features" and "make it like a read-only website if this is a better and
   easier approach". Dropping Refresh on the server, the Sources tab and the two adapters follows from the verdict (B),
   the controller's call; the gate is the controller's too.
+- Asked 2026-12-05 (owner): "Do a local setup for wicket and update the code accordingly to work. Simulate an remote
+  environment with docker containers and then you can write the code". That stands in for the gate: the brief was
+  built on a Docker copy of the box instead of after a live `npm run refresh`.
+
+## Outcome (2026-12-05)
+
+Built as briefed, with one change to the gate. No live refresh was logged, so the owner's instruction above replaced
+it: a Docker copy of the box (Caddy, the Wicket container with a stand-in cloud, and this app's container built from
+`infrastructure/Dockerfile` minus its Chromium layers, which this session's network could not fetch) ran the import
+half through Caddy, `npm run refresh --from` a saved run, before anything was removed. A live scrape was not possible
+here (the sites do not resolve from the build session), so the first live refresh is now an owner step, logged
+honestly in [log.md](../../log.md) rather than under the gate's heading.
+
+The web app lost Refresh, its notices and result strip, the Sources tab and page and `api.updateSource`; the failed
+line and the source select read the sources that have run. The API lost `features/refresh/`, the `PUT` route and its
+schemas and store function, and the two adapters; `stripTrailingPrice()` and `locationFromImobiliareUrl()` went with
+`imobiliare.ts`. `dropRetiredSources()` runs under `user_version` 3 in a transaction.
+
+**Ticket:** none moved; the board was not reachable from this session.
+**Commits:** this commit.
+**Checks run:**
+
+- `npm run check` exits 0 (knip finds nothing left over); the data-change test holds rows of both sources and the
+  feed, and only the feed's stay.
+- On the Docker box, before the change: two imobiliare.ro listings imported through `POST /api/import`. After a rebuild
+  and a restart on the same data: `user_version` 3, the two listings, their two price-history rows and the
+  `imobiliare` and `hitchmosher` source rows gone, the feed's rows kept. Signed in: `POST /api/refresh` and
+  `PUT /api/sources/storia` answer 404, `GET /api/sources` returns `id`, `displayName`, `lastRunAt`, `lastRunOk` and
+  `lastRunCount`. Listings shows two tabs, no Refresh button, Refresh prompt, and "foxfort.ro failed on its last run".
+- Before and after shots in [verify/2026-12-02-no-refresh/](../../verify/2026-12-02-no-refresh/).
+- `npm run test:e2e` against the Docker box: 18 passed, 10 skipped, 4 failed. The four are layout faults this brief
+  did not touch, shown by the copy's data: the phone card overflows at 360 with a long price and its +TVA, and at 1024
+  and 1280 the `imobiliare-feed` badge runs into the Rooms cell on rows with no rooms. Filed as
+  [todos/the-listings-overflow-with-long-values.md](../../todos/the-listings-overflow-with-long-values.md).
+- `bash corpus/lint.sh`.
+
+**Checks skipped:** a live `npm run refresh` (the gate's own check), for the reason above.
+**Owner steps:** `node cli.ts ro-housing all` from vps-deploy (it ships 37 to 44 and this together), then
+`npm run refresh` once from the ro-housing checkout: the listings arrive and each source's last run shows.

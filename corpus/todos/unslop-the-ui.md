@@ -12,8 +12,8 @@ point at. Each row below keeps its place, with where it went:
 
 - Folded into a brief: the VatMarker row into [brief 40](../briefs/done/40-the-listings-tab-is-a-search.md).
 - Going with the code they point at: the three Report rows ([brief 42](../briefs/done/42-the-report-button-goes.md)),
-  the Sources row and the look row ([brief 43](../briefs/todo/43-refresh-and-sources-leave-the-server.md)), and the
-  test at `refresh/routes.test.ts:111` (43 deletes the refresh feature).
+  the Sources row and the look row (gone with [brief 43](../briefs/done/43-refresh-and-sources-leave-the-server.md),
+  2026-12-05), and the test at `refresh/routes.test.ts:111` (43 deleted the refresh feature).
 - Going with the Saved tab ([brief 45](../briefs/todo/45-saved-and-fill-the-gaps-go.md), the owner's answer of
   2026-12-02): the two Saved rows, the two FillGaps rows and the two `not found` rows; the sign-in `shortlist` row is
   folded into it.
@@ -38,11 +38,9 @@ point at. Each row below keeps its place, with where it went:
 | `web/src/components/FillGaps.tsx:53` | `Fill the gaps was cancelled: ${job.error ?? "no reason given"}` | `Fill the gaps was cancelled. ${reason}` | 14 |
 | `web/src/components/VatMarker.tsx:4` | `Before VAT (TVA): the page gives this price without it` | `Before VAT (TVA). The page gives this price without it` | 14 (done, brief 40) |
 
-### Sources (going with brief 43)
+### Sources (gone with brief 43)
 
-| File and line | Today | Proposed | Pattern |
-|---|---|---|---|
-| `web/src/pages/SourcesPage.tsx:200` | `modified` (tag on a changed row) | `unsaved` (the head already says "N unsaved") | 11 |
+The one row (`modified` on a changed row of `SourcesPage.tsx`) went with the page on 2026-12-05.
 
 ### Server errors that reach the page (the two `not found` rows go with brief 45)
 
@@ -55,18 +53,17 @@ point at. Each row below keeps its place, with where it went:
 Tests that move with the strings:
 
 - `api/src/features/saved/routes.test.ts:158,168` assert `{ error: "not found" }`.
-- `api/src/features/listings/routes.test.ts:96`, `api/src/features/refresh/routes.test.ts:111`,
-  `api/src/features/saved/routes.test.ts:223`, `api/src/features/sources/routes.test.ts:73`: each asserts the literal 500 text.
+- `api/src/features/listings/routes.test.ts:96`, `api/src/features/saved/routes.test.ts:223`,
+  `api/src/features/sources/routes.test.ts`: each asserts the literal 500 text.
   `api/src/plugins/errors.test.ts` imports the constant and needs no edit.
 - `web/src/pages/SavedPage.test.tsx:484` (`/couldn't fill the gaps: the cloud model answered 429/`) and
   `web/src/pages/SavedPage.test.tsx:488` (`"Fill the gaps was cancelled: cleared"`).
 - No unit test and no spec in `e2e/` asserts the other strings (grep over `web/src` and `e2e`).
 
-## The look (the one row goes with brief 43, which removes the strip)
+## The look (the one row went with brief 43)
 
-| File and line | Today | Fix | Rule |
-|---|---|---|---|
-| `web/src/pages/ListingsPage.tsx:168` | `<div className="m-3 border border-rule bg-panel px-3 py-2 text-xs">`, the per-source result of a refresh, drawn as a bordered box inside the bordered island | Drop the inset box: render the strip with `border-b border-rule` and the island's padding, as the key under the table is | Cards in cards (hand-read; the detector found 0 hits; the direction left the result strip out of the shot, `directions/ro-housing.md:57`) |
+The one row, the per-source result strip drawn as a box inside the island (`ListingsPage.tsx`), went with the strip on
+2026-12-05.
 
 The detector found 0 hits. Every other look finding on the page is a Keep (the approved design shows it, or the
 critique's fix is in the code), so there are no other Change rows and no look owner calls.

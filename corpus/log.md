@@ -537,3 +537,24 @@ from the library's Vite plugin instead of `index.html`. Same key, same switch, l
 test passed unchanged. The copy is wicket's, as the libraries repository was not reachable; the owner re-vendors to
 confirm it. Not on brief-board: it was not reachable from this session. Deploy: `node cli.ts ro-housing deploy`. See
 [briefs/done/47-the-theme-store-comes-from-the-vendored-theme-library.md](briefs/done/47-the-theme-store-comes-from-the-vendored-theme-library.md).
+
+## [2026-12-05] note | The import tried on a Docker copy of the box, not a live refresh
+
+The owner asked on 2026-12-05 for the box to be simulated in Docker and the code written, in place of brief 43's gate
+(the first live `npm run refresh`). A copy of the box ran here: Caddy on one port, Wicket with a stand-in cloud, and
+this app's container (the real Dockerfile minus its Chromium layers, which this session's network could not fetch).
+`npm run refresh --from` a saved run imported 7 listings through Caddy with the import token; a live scrape was not
+possible, as the sites do not resolve from the build session. This is not the live refresh brief 38's owner step 3
+asks for: that stays an owner step, after the rollout.
+
+## [2026-12-05] done | Brief 43: the Refresh button, its route and the Sources tab are gone
+
+Refresh, `POST /api/refresh`, the Sources tab, `PUT /api/sources/:id` and the imobiliare.ro search and hitchmosher.ro
+adapters are gone; `GET /api/sources` drops `searchUrl` and `enabled`, and the failed line reads the sources that have
+run. `user_version` 3 deletes the two sources' rows and listings, with their price history; the RSS feed's rows stay.
+Checked on the Docker copy (404s, the data change on real rows, before and after shots); the e2e run there found two
+layout faults the brief did not cause, filed as
+[todos/the-listings-overflow-with-long-values.md](todos/the-listings-overflow-with-long-values.md). Not on
+brief-board: it was not reachable from this session. Deploy: `node cli.ts ro-housing all`, then a first
+`npm run refresh`. See
+[briefs/done/43-refresh-and-sources-leave-the-server.md](briefs/done/43-refresh-and-sources-leave-the-server.md).
