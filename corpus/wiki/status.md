@@ -41,6 +41,8 @@ Brief 44 (2026-12-02): each listing has a star toggle in place of Save, and List
 
 Brief 43 (2026-12-05): the Refresh button, `POST /api/refresh`, the Sources tab, `PUT /api/sources/:id` and the imobiliare.ro search and hitchmosher.ro adapters are gone; `user_version` 3 deletes those two sources' rows and listings. Built and checked on a Docker copy of the box, not after a live `npm run refresh` (the owner's call, 2026-12-05). Needs `node cli.ts ro-housing all`; see [log.md](../log.md).
 
+Brief 45 (2026-12-05): the Saved tab, Fetch details and Fill the gaps are gone, and the app is one screen with no tab bar; the `saved` table stays in an existing database, unread. The app reads no Wicket setting. Checked on the Docker copy of the box with owner step 1's dump; needs the dump, then `node cli.ts ro-housing all`; see [log.md](../log.md).
+
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
 
 ## By area
@@ -68,8 +70,7 @@ Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop
 - **Listings and staleness** (2026-10-27, 2026-11-04, 2026-12-05). Stale rows come from each source's last run;
   a source whose last run failed is named in the head band. There is no Refresh button since brief 43: listings
   arrive through `npm run refresh` and the import ([43](../briefs/done/43-refresh-and-sources-leave-the-server.md)).
-- **Web app resilience** (2026-10-27). Tab pages stay mounted; with the API down each page shows
-  "Can't reach the API" with Retry; a second Fetch details over an edited draft asks first.
+- **Web app resilience** (2026-10-27). With the API down Listings shows "Can't reach the API" with Retry.
 - **Scraping** (2026-10-27). A failed or disconnected Chromium is relaunched on the next call.
 - **imobiliare.ro's RSS feed** (2026-11-04). A source that lists new Timișoara flats for sale,
   title and link only, once per `npm run refresh`; no listing page fetched
@@ -84,11 +85,9 @@ Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop
 - **Research** (2026-11-04). [01](../briefs/done/01-research-firecrawl-and-ollama.md) closed: no
   Firecrawl (too heavy here; [docs/research-firecrawl-ollama.md](../../docs/research-firecrawl-ollama.md)
   says what it would take on a bigger machine), a model only on request (brief 18).
-- **Fill the gaps** (2026-11-05). [18](../briefs/done/18-fill-the-gaps-with-wicket.md) built: a
-  button on the Saved draft asks Wicket for the empty fields, from the page text Fetch details kept,
-  and fills them marked "from AI" ([docs/decisions.md](../../docs/decisions.md), "A model only on
-  request, through Wicket"; the flow in [docs/architecture.md](../../docs/architecture.md)). Off
-  until `WICKET_URL` and `WICKET_TOKEN` are set; vps-deploy's stack passes both. Not deployed.
+- **Fill the gaps and the Saved tab** (2026-12-05). Gone with brief 45
+  ([45](../briefs/done/45-saved-and-fill-the-gaps-go.md)): the star on Listings is the shortlist, and the app calls
+  no model. The `saved` table stays in the box's database, unread, until the owner has a dump.
 
 ## Open
 
@@ -103,19 +102,13 @@ Done by 2026-11-05, per vps-deploy's log: production Ward's app and client, the 
 account in the container, the grant and "Link Ward", the seed command as `node dist/seed.js`, and
 the brief-board sync.
 
-- Brief 20: `node cli.ts ro-housing all` from vps-deploy (no new setting). Then Fetch details on
-  a real listing still fills the draft.
-- Fill the gaps: add `WICKET_TOKEN=<ro-housing's token>` (the value after `ro-housing=` in
-  `WICKET_APP_TOKENS`, vps-deploy's `secrets/wicket.env`) to vps-deploy's
-  `secrets/ro-housing.env`, then `node cli.ts ro-housing all` there. Then on a fresh draft with an
-  empty field: Fill the gaps shows the ticket line, then fills the field marked "from AI"; the job
-  shows on Wicket's page at `/wicket`.
+- Brief 20: `node cli.ts ro-housing all` from vps-deploy (no new setting).
+- Fill the gaps: dropped with brief 45 (2026-12-05); no Wicket token to add. Before the deploy, dump the
+  `saved` table (brief 45's owner step 1).
 - Ward's local seed: add the `ro-housing` entry to `APPS` in wzd_auth's
   `infrastructure/local/seed.mjs` (the line is in owner-setup, "Local development").
 - With Docker Desktop up: walk a local Ward sign-in and "Link Ward" once (Local development,
-  step 5). Building and checking the container (step 3) is optional now: brief 19 did it, but not
-  Fetch details on a live page or Chromium.
-- The README's Sources screenshot shows nine sites and no sign-in; retake it with
-  `docs/images/shots.md` when convenient.
+  step 5). Building and checking the container (step 3) is optional now: brief 19 did it.
+- The README's images were retaken from the demo seed on 2026-12-05 (brief 45).
 - Optional: `ollama rm qwen2.5:3b llama3.2:3b` frees the 3.9 GB pulled for the research.
 - Answer [open-questions.md](open-questions.md).

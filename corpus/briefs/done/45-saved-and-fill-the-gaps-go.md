@@ -91,3 +91,48 @@ All settled. None of them is open.
 
 - Answered 2026-12-02 (owner): "Star instead (Recommended)": drop the Saved tab and Fill the gaps after dumping the
   `saved` table. Keeping the table unread, and the rulings retired, are the controller's calls.
+- Asked 2026-12-05 (owner): "Do a local setup for wicket and update the code accordingly to work. Simulate an remote
+  environment with docker containers and then you can write the code". The brief was built and checked on a Docker
+  copy of the box, its owner step 1 included.
+
+## Outcome (2026-12-05)
+
+Built as briefed. The web app is the header, the Listings island and the footer: `SavedPage`, `SavedTable`,
+`ApartmentForm`, `FillGaps`, `lib/apartment.ts`, the `Tabs` wrapper and the saved and fill calls in `api.ts` are gone,
+and with them the bottom bar. The API lost `features/saved/` whole (the routes, the fill routes, the store, the schema
+and `details/` with its fixtures), `lib/wicket.ts`, `wicket` in `config.ts`, the client in `server.ts` and the option of
+`buildApp`. `schema.sql` no longer creates `saved` and `migrate.ts` no longer adds its column; a database that has the
+table keeps it and its rows. The sign-in line reads `Sign in to see the listings.`
+
+Beyond the list, each the same removal's leftovers: `ui/Checkbox.tsx` and its test (its last users were the Saved form
+and brief 43's Sources page); `FieldError`, `floorLabel()` and `fmtFloor()` (only the Saved side used them); the
+`bookmark`, `list`, `image`, `pencil` and `trash` icons; `ApiError` no longer exported; `react-hooks/refs` back to an
+error in `web/eslint.config.js`, since `SavedPage` was the only file it fired on. `.env.example` and
+`docs/owner-setup.md` lost the Wicket settings and the Saved steps, so the owner isn't told to set a token nothing
+reads. `normalizeListingUrl()` and `siteOf()` in `lib/url.ts` now have only test callers; brief 46, which moves the
+file, can drop them. The e2e "dialogs" spec also lost its Report step, broken since brief 42, and shoots Refresh prompt
+instead. The README's hero (from 2026-10-31, still showing Report, Refresh, Sources and Saved) was retaken from the demo
+seed, which now stars two listings in place of adding saved flats, and `starred-phone.webp` replaces the three Saved
+images.
+
+**Ticket:** none moved; the board was not reachable from this session.
+**Commits:** this commit.
+**Checks run:**
+
+- `npm run check` exits 0 (knip reports nothing this removal left; its remaining unused exports were there before).
+- `migrate.test.ts`: a database with the `saved` table keeps it and its rows over two boots; a new one boots without
+  it. `app.test.ts`: every Saved, Fetch details and Fill the gaps route is a 404.
+- On the Docker copy of the box: two flats saved through the old `POST /api/saved`, then owner step 1's dump command,
+  run as written against the container, wrote both to a JSON file. After the rebuild and a restart on the same data:
+  the container starts with the old `WICKET_URL` and `WICKET_TOKEN` still in its env (ignored, no Wicket log line);
+  `GET`, `POST /api/saved`, `POST /api/saved/scrape`, `POST /api/saved/fill` and `DELETE /api/saved/1` answer 404;
+  both saved rows are still in the table; no `tab` or `tablist` at 1280 or 390, and no sideways scroll at either.
+- `npm run test:e2e` against the copy: 10 passed, 10 skipped, 4 failed: the same four layout faults as brief 43, filed
+  as [todos/the-listings-overflow-with-long-values.md](../../todos/the-listings-overflow-with-long-values.md). With
+  `SHOTS_DIR` set, the 10 screenshot specs pass.
+- Before and after shots in [verify/2026-12-02-one-screen/](../../verify/2026-12-02-one-screen/).
+- `bash corpus/lint.sh`.
+
+**Checks skipped:** none of the brief's.
+**Owner steps:** as listed above: dump the saved flats (step 1), `node cli.ts ro-housing all` (step 2), then vps-deploy
+54 and wicket 24 (step 3).

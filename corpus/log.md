@@ -558,3 +558,14 @@ layout faults the brief did not cause, filed as
 brief-board: it was not reachable from this session. Deploy: `node cli.ts ro-housing all`, then a first
 `npm run refresh`. See
 [briefs/done/43-refresh-and-sources-leave-the-server.md](briefs/done/43-refresh-and-sources-leave-the-server.md).
+
+## [2026-12-05] done | Brief 45: the Saved tab, Fetch details and Fill the gaps are gone
+
+The app is one screen, Listings, with no tab bar on a desktop or a phone. The Saved page, its form, table and Fill the
+gaps, `features/saved/` with its one-page reader and fixtures, the Wicket client and `WICKET_URL` and `WICKET_TOKEN` are
+gone; every `/api/saved` route is a 404. `schema.sql` no longer creates `saved`, and a database that has the table keeps
+it and its rows, unread. Leftovers went too (`Checkbox`, `Tabs`, the floor helpers, five icons), `react-hooks/refs` is
+an error again, and the README's hero and a new Starred phone shot were taken from the demo seed. Checked on the Docker
+copy of the box, owner step 1's dump included. Not on brief-board: it was not reachable from this session. Deploy:
+dump the saved flats, then `node cli.ts ro-housing all`. See
+[briefs/done/45-saved-and-fill-the-gaps-go.md](briefs/done/45-saved-and-fill-the-gaps-go.md).
