@@ -1,14 +1,7 @@
-import { useState, type ReactNode } from "react";
-import { Icon } from "./components/Icon.tsx";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "./components/ui/Tabs.tsx";
+import type { ReactNode } from "react";
 import { ListingsPage } from "./pages/ListingsPage.tsx";
-import { SavedPage } from "./pages/SavedPage.tsx";
-
-const noLink = () => undefined;
 
 export function App({ account }: { account?: ReactNode } = {}) {
-  const [tab, setTab] = useState<string>("listings");
-
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-header border-b border-rule bg-panel">
@@ -19,24 +12,9 @@ export function App({ account }: { account?: ReactNode } = {}) {
       </header>
 
       <main className="mx-auto flex w-full max-w-[1168px] flex-1 px-6 pb-10 pt-4 max-[820px]:px-0 max-[820px]:pb-0 max-[820px]:pt-0">
-        <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="flex min-w-0 flex-1 flex-col">
-          <TabsList>
-            <TabsTab value="listings">
-              <Icon name="list" className="hidden shrink-0 max-[820px]:block" />
-              Listings
-            </TabsTab>
-            <TabsTab value="saved">
-              <Icon name="bookmark" className="hidden shrink-0 max-[820px]:block" />
-              Saved
-            </TabsTab>
-          </TabsList>
-          <TabsPanel value="listings" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
-            <ListingsPage />
-          </TabsPanel>
-          <TabsPanel value="saved" keepMounted className="max-[820px]:px-4 max-[820px]:py-4">
-            <SavedPage incomingLink={null} onIncomingTaken={noLink} />
-          </TabsPanel>
-        </Tabs>
+        <div className="flex min-w-0 flex-1 flex-col max-[820px]:px-4 max-[820px]:py-4">
+          <ListingsPage />
+        </div>
       </main>
 
       <footer className="border-t border-rule bg-panel">

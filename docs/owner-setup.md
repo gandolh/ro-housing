@@ -20,11 +20,11 @@ prefix to one container on loopback.
 | Web app | `cd web && npm ci && npm run build` gives `web/dist/`, built for `/ro-housing/` (`RO_HOUSING_BASE` moves it; leave it unset) |
 | Route: the app | `/ro-housing/*` serves `web/dist/`; any path under it that isn't a file answers `/ro-housing/index.html` (the login and account pages are addresses: `/ro-housing/login`, `/ro-housing/account`); `/ro-housing` redirects to `/ro-housing/` |
 | Route: the API | `/ro-housing-api/*` goes to `127.0.0.1:8809` with the prefix stripped (Caddy's `handle_path`). Keep the browser's `Host` header (Caddy's default): the API's Host check allows `PUBLIC_ORIGIN`'s host and refuses others |
-| Volume | A host data directory bind-mounted at `/data` (`RO_HOUSING_DATA_DIR` in the compose file). It holds `ro-housing.db` (with its `-wal` and `-shm` files: listings, saved flats, accounts, sessions) (reports from the retired Report button may still sit in `issues/` there; nothing reads or deletes them). Back up the directory, not the file alone |
+| Volume | A host data directory bind-mounted at `/data` (`RO_HOUSING_DATA_DIR` in the compose file). It holds `ro-housing.db` (with its `-wal` and `-shm` files: listings, stars, accounts, sessions, and the retired Saved tab's `saved` table, unread since brief 45) (reports from the retired Report button may still sit in `issues/` there; nothing reads or deletes them). Back up the directory, not the file alone |
 | Health check | `GET /api/health` answers `{"ok":true}` with no session: `curl -s http://127.0.0.1:8809/api/health` on the box, or `<production origin>/ro-housing-api/api/health`. The image has its own `HEALTHCHECK` (Node's `fetch`; the slim image has no `wget` or `curl`) |
 | Caps | `cpus: 1.0`, `mem_limit: 1g`, `memswap_limit: 1g`, `pids_limit: 256`, `init: true`, `restart: unless-stopped`. Already in the compose file; see [Caps](#caps) |
-| Outbound network | HTTPS to the listing sites, to Ward's issuer and to Wicket. Nothing listens but 8809 |
-| Schedule | None. Refresh runs only when someone presses the button |
+| Outbound network | HTTPS to Ward's issuer. Nothing listens but 8809 |
+| Schedule | None. Listings come in when the owner runs `npm run refresh` on their computer |
 | Database | Starts fresh: the first start creates it and its tables, and the accounts' tables. Nothing to copy or migrate |
 
 ### Settings
@@ -43,13 +43,11 @@ interpolation and as the service's `env_file`:
 | `WARD_OIDC_POST_LOGOUT_REDIRECT_URI` | `<production origin>/ro-housing/` | no |
 | `RO_HOUSING_DATA_DIR` | The host data directory, for the compose file's volume line | no |
 | `RO_HOUSING_PORT` | Optional; `8809` when unset | no |
-| `WICKET_URL` | `<production origin>/wicket-api`, the public address: under the box's rootless Docker a container can't reach the host's loopback, so not `127.0.0.1:8808` | no |
-| `WICKET_TOKEN` | ro-housing's own token, its pair in Wicket's `WICKET_APP_TOKENS` | **yes** |
 | `RO_HOUSING_IMPORT_TOKEN` | The bearer the owner's computer sends to `POST /api/import`: at least 32 characters (vps-deploy's setup makes 43). Unset or empty leaves the route out | **yes** |
 
-`WARD_OIDC_CLIENT_KEY`, `WICKET_TOKEN` and `RO_HOUSING_IMPORT_TOKEN` are the secrets: kept, like
-brief-board's, in vps-deploy's `secrets/ro-housing.env`. Without both Wicket settings the app runs as
-before, with no "Fill the gaps" button. Without `RO_HOUSING_IMPORT_TOKEN` it runs with no import
+`WARD_OIDC_CLIENT_KEY` and `RO_HOUSING_IMPORT_TOKEN` are the secrets: kept, like brief-board's, in
+vps-deploy's `secrets/ro-housing.env`. Since brief 45 (2026-12-05) the app reads no Wicket setting: a
+`WICKET_URL` or `WICKET_TOKEN` still in the file is ignored. Without `RO_HOUSING_IMPORT_TOKEN` it runs with no import
 route; a value under 32 characters stops the start. That token is ro-housing's only one for a client
 other than the browser, and it opens `POST /api/import` alone. The image sets the rest itself, and the
 compose file's `environment:` pins them so an `.env` can't move them: `HOST=0.0.0.0`,
@@ -74,8 +72,8 @@ RSS feed:
 A real site's page runs its scripts and loads images, so expect more; the Firecrawl research saw a
 Playwright service peak at 385 MiB on one listing page. Hence 1 GiB for the container: roughly the
 API, a busy Chromium and headroom, leaving the box about 1 GiB. `cpus: 1.0` leaves the other vCPU
-to the rest of the box; a Refresh only runs slower. Refresh runs one site at a time and only
-storia's search, and a Saved-tab link a site refuses, open Chromium, so there is one page at a time.
+to the rest of the box; a Refresh only runs slower. Nothing on the server opens Chromium since briefs 43 and 45 (`npm run refresh` scrapes on the owner's
+computer); brief 46 takes it out of the image.
 
 When the cap is hit, the kernel kills the biggest process in the container. If that is a Chromium
 process, the scrape in progress fails (that source shows FAIL), the API notices the browser has
@@ -104,11 +102,10 @@ wzd_auth repo.
 
 ## 2. Write the deploy secret
 
-Create `secrets/ro-housing.env` in vps-deploy with these lines, then `chmod 600` it. The second can wait: without it the app runs with no "Fill the gaps":
+Create `secrets/ro-housing.env` in vps-deploy with this line, then `chmod 600` it:
 
 ```
 WARD_OIDC_CLIENT_KEY=<the private key from step 1>
-WICKET_TOKEN=<ro-housing's token from WICKET_APP_TOKENS in secrets/wicket.env>
 ```
 
 ## 3. Check the container locally
@@ -123,9 +120,7 @@ curl -s http://127.0.0.1:8809/api/health
 ```
 
 Expect `{"ok":true}`. `curl -s http://127.0.0.1:8809/api/listings` should answer
-`{"error":"unauthorized"}`. To check Chromium inside the container, make an account (step 5's
-command against the local container), sign in through a local web build, paste a storia listing
-link on Saved and press Fetch details. Stop it with:
+`{"error":"unauthorized"}`. Stop it with:
 
 ```
 docker compose -f infrastructure/docker-compose.yml down
@@ -171,8 +166,7 @@ from.
 
 In Ward's console, open the `ro-housing` app and grant a role on it to your own Ward account.
 Without a grant Ward refuses the sign-in. Every signed-in user can do everything in the app (see
-the saved flats and notes, change sources, run Refresh), so grant it to no one else unless they
-should.
+the listings and star them), so grant it to no one else unless they should.
 
 Link your accounts in this order, or you end up with two users:
 

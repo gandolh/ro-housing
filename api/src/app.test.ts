@@ -35,7 +35,6 @@ describe("the API behind sign-in", () => {
     for (const [method, url] of [
       ["GET", "/api/listings"],
       ["GET", "/api/sources"],
-      ["GET", "/api/saved"],
       ["PUT", "/api/listings/1/star"],
     ] as const) {
       const res = await app.inject({ method, url });
@@ -105,17 +104,21 @@ describe("the API behind sign-in", () => {
     expect(otherSite.statusCode).toBe(403);
   });
 
-  it("has no Fill the gaps without Wicket: its routes are 404s", async () => {
+  it("has no Saved, Fetch details or Fill the gaps: their routes are 404s", async () => {
     for (const [method, url] of [
+      ["GET", "/api/saved"],
+      ["POST", "/api/saved"],
+      ["PUT", "/api/saved/1"],
+      ["DELETE", "/api/saved/1"],
+      ["POST", "/api/saved/scrape"],
       ["POST", "/api/saved/fill"],
       ["GET", "/api/saved/fill/abc"],
-      ["DELETE", "/api/saved/fill/abc"],
     ] as const) {
       const res = await app.inject({
         method,
         url,
         headers: { cookie, origin: PUBLIC, host: "example.com" },
-        ...(method === "POST" ? { payload: { url: "https://example.com/a", missing: ["rooms"] } } : {}),
+        ...(method === "POST" || method === "PUT" ? { payload: { url: "https://example.com/a" } } : {}),
       });
       expect(res.statusCode, `${method} ${url}`).toBe(404);
     }

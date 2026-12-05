@@ -26,64 +26,7 @@ export interface Listing {
   history: { observedAt: number; priceEur: number | null }[];
 }
 
-export const PARTITIONINGS = ["decomandat", "semidecomandat", "nedecomandat", "circular"] as const;
-export type Partitioning = (typeof PARTITIONINGS)[number];
-
-export interface ApartmentFields {
-  title: string | null;
-  priceEur: number | null;
-  rooms: number | null;
-  sqm: number | null;
-  floor: number | null;
-  floorsTotal: number | null;
-  yearBuilt: number | null;
-  location: string | null;
-  partitioning: Partitioning | null;
-  imageUrl: string | null;
-  pricePlusVat: boolean | null;
-}
-
-export interface SavedInput extends ApartmentFields {
-  url: string;
-  notes: string | null;
-}
-
-export interface SavedApartment extends SavedInput {
-  id: number;
-  site: string;
-  fetchedAt: number | null;
-  savedAt: number;
-  updatedAt: number;
-}
-
-export interface ScrapeResult {
-  url: string;
-  site: string;
-  existing: SavedApartment | null;
-  draft: ApartmentFields | null;
-  found: (keyof ApartmentFields)[];
-  via: "fetch" | "browser" | null;
-  problem: {
-    kind: "blocked" | "not_found" | "unreachable";
-    message: string;
-  } | null;
-  fillable?: boolean;
-}
-
-export type FillField = Exclude<keyof ApartmentFields, "pricePlusVat">;
-
-export interface FillJob {
-  id: string;
-  ticket?: number;
-  nowServing?: number;
-  position?: number;
-  status: "queued" | "running" | "done" | "failed" | "cancelled";
-  values?: Partial<ApartmentFields>;
-  model?: string;
-  error?: string | null;
-}
-
-export class ApiError extends Error {
+class ApiError extends Error {
   status: number;
   payload: { error?: string } | null;
 
@@ -152,38 +95,6 @@ export const api = {
   },
   setStar: async (id: number, starred: boolean) => {
     const res = await apiFetch(`/api/listings/${id}/star`, { method: starred ? "PUT" : "DELETE" });
-    if (!res.ok) await jsonOrApiError<never>(res);
-  },
-  scrapeLink: (url: string) =>
-    apiFetch("/api/saved/scrape", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    }).then(jsonOrApiError<ScrapeResult>),
-  startFill: (url: string, missing: FillField[]) =>
-    apiFetch("/api/saved/fill", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, missing }),
-    }).then(jsonOrApiError<FillJob>),
-  pollFill: (id: string) => apiFetch(`/api/saved/fill/${encodeURIComponent(id)}?wait=25`).then(jsonOrApiError<FillJob>),
-  cancelFill: (id: string) =>
-    apiFetch(`/api/saved/fill/${encodeURIComponent(id)}`, { method: "DELETE" }).then(jsonOrApiError<FillJob>),
-  listSaved: () => apiFetch("/api/saved").then(jsonOrApiError<SavedApartment[]>),
-  createSaved: (input: SavedInput) =>
-    apiFetch("/api/saved", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    }).then(jsonOrApiError<SavedApartment>),
-  updateSaved: (id: number, input: SavedInput) =>
-    apiFetch(`/api/saved/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    }).then(jsonOrApiError<SavedApartment>),
-  deleteSaved: async (id: number) => {
-    const res = await apiFetch(`/api/saved/${id}`, { method: "DELETE" });
     if (!res.ok) await jsonOrApiError<never>(res);
   },
 };

@@ -2,7 +2,6 @@ import { serializerCompiler, validatorCompiler } from "@fastify/type-provider-zo
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
 import type { Config } from "./config.ts";
 import { stripApiPrefix } from "./lib/api-prefix.ts";
-import type { WicketClient } from "./lib/wicket.ts";
 import { auth } from "./plugins/auth.ts";
 import { errors } from "./plugins/errors.ts";
 import { allowedHostnames, hostGuard } from "./plugins/host-guard.ts";
@@ -11,14 +10,12 @@ import { shutdown } from "./plugins/shutdown.ts";
 import { healthRoutes } from "./features/health/index.ts";
 import { importRoutes } from "./features/import/index.ts";
 import { listingsRoutes } from "./features/listings/index.ts";
-import { fillRoutes, savedRoutes } from "./features/saved/index.ts";
 import { sourcesRoutes } from "./features/sources/index.ts";
 
 type ServerOptions = Pick<FastifyServerOptions, "logger" | "keepAliveTimeout">;
 
 export interface BuildAppOptions {
   server?: ServerOptions;
-  wicket?: WicketClient;
 }
 
 export async function buildApp(config: Config, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -45,7 +42,5 @@ export async function buildApp(config: Config, options: BuildAppOptions = {}): P
   await app.register(sourcesRoutes);
   await app.register(listingsRoutes);
   if (config.importToken) await app.register(importRoutes, { token: config.importToken });
-  await app.register(savedRoutes, { fillable: options.wicket !== undefined });
-  if (options.wicket) await app.register(fillRoutes, { wicket: options.wicket });
   return app;
 }

@@ -18,18 +18,6 @@ export function fmtPricePerSqm(price: number | null, sqm: number | null): string
   return v === null ? "—" : `${v.toLocaleString("ro-RO")} €/m²`;
 }
 
-export function floorLabel(floor: number): string {
-  if (floor === 0) return "P";
-  if (floor < 0) return "D";
-  return String(floor);
-}
-
-export function fmtFloor(floor: number | null, total: number | null): string {
-  if (floor === null && total === null) return "—";
-  const f = floor === null ? "—" : floorLabel(floor);
-  return total === null ? f : `${f}/${total}`;
-}
-
 export function fmtWhen(ts: number | null): string {
   if (ts === null) return "never";
   const mins = Math.floor((Date.now() - ts) / 60_000);

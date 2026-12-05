@@ -4,7 +4,7 @@
 
 ```
 ro-housing/
-  api/             Fastify backend. /api/sources, /api/listings, /api/import, /api/saved,
+  api/             Fastify backend. /api/sources, /api/listings, /api/import,
                    /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
                    src/scrape/ is `npm run refresh`, which runs on the owner's computer and never ships.
   web/             React + Vite frontend at /ro-housing/. Talks to the API at /ro-housing-api.
@@ -37,7 +37,8 @@ Every request passes three guards before a route runs, in this order (`api/src/a
 The accounts and sessions are ward-auth's own `auth_*` tables in the app's SQLite file. In the
 browser, `AuthGate.tsx` shows the login page until the session hook says signed in; any API call
 answered 401 makes it ask again. `/ro-housing/login` and `/ro-housing/account` are addresses (the
-account one opens a dialog over the app, so an open draft survives); the tabs are not.
+account one opens a dialog over the app, so the search on screen survives). Since brief 45 (2026-12-05) the app is one
+screen, Listings, with no tabs.
 
 Two independent npm packages, each with its own lockfile. No workspaces — `npm install` and `npm run dev` happen separately in each. Intentional: keeps the moving parts minimal for a personal project. The repo root has a `package.json` too, but it only holds the house-style tools and the scripts that run both packages (`npm run check`); it is not a workspace root and nothing is built from it.
 
@@ -106,74 +107,27 @@ code, drops a row whose price or rooms is unknown under a filter, and sorts ther
 
 `PUT` and `DELETE /api/listings/:id/star` set and clear `listings.starred_at` (204, or 404 for an unknown id). The import never writes the column.
 
-## Saving one listing (the Saved tab)
+## The Saved tab, Fetch details and Fill the gaps (gone)
 
-```
-User pastes a listing link, clicks Fetch details
-        │
-        ▼
-POST /api/saved/scrape { url }
-        │  normalize the URL (drop utm_*, fbclid, the hash, a trailing slash)
-        │  already saved? → return it as `existing`, fetch nothing
-        │  refuse localhost / private-network hosts (the early 400)
-        ▼
-fetchListingPage: plain fetch → on 401/403/429/503 or a bot-check page, headless Chromium
-        │  every redirect hop checked, the socket connects only to a checked address;
-        │  Chromium refuses local addresses too (decisions.md, "Every hop of a fetch is checked")
-        │  still a bot check → problem { kind: 'blocked' }, empty draft
-        ▼
-extractDetails(html, url): five layers, first value per field wins
-   1. storia's __NEXT_DATA__ JSON   2. JSON-LD offers (the price only)
-   3. label/value lines ("Nr. camere:" + "3")   4. Open Graph (title, image)
-   5. phrases in title and prose ("etajul 3 din 3"), a bare price under the <h1>
-        │
-        ▼
-Respond { draft, found, via, problem }   (nothing written to the DB)
-        │
-User checks each field ("from page" / "edited" / "not on page"), edits, clicks Save
-        ▼
-POST /api/saved → validate → INSERT into saved (raw_json = what the page said)
-```
-
-### Fill the gaps (only when `WICKET_URL` and `WICKET_TOKEN` are set)
-
-```
-Fetch details also keeps the page text (features/saved/details/pageText.ts), for about an hour, in memory
-        │
-User clicks Fill the gaps on a draft with empty fields
-        ▼
-POST /api/saved/fill { url, missing }        page text gone? → 409 "press Fetch details first"
-        │  fillMessages + fillSchema (features/saved/details/fill.ts): the empty fields only, every one nullable
-        ▼
-Wicket POST /v1/jobs { messages, format }    queue full → 503, shown on the form
-        │  → 202 { id, ticket, nowServing, position, status }; ro-housing remembers the id
-        ▼
-Form polls GET /api/saved/fill/:id           passes Wicket's ?wait=25 long-poll through
-        │  queued  → "You're number N, now serving M"     running → "Reading the page…"
-        │  failed / cancelled (or Wicket's 404: it forgot) → a one-line notice, form unchanged
-        ▼
-done → mergeFill: parse the JSON, drop other keys and wrong types, sane() ranges
-        │  raw_json of the coming Save gets { ai: { model, values } }
-        ▼
-Form fills each field still empty right now, marked "from AI" ("edited" once changed)
-```
-
-`DELETE /api/saved/fill/:id` cancels (the Cancel button, or leaving the draft while a job runs). Only ids this server started are answered; anything else is a 404. Fetch details and the adapters never call Wicket. Without the two settings the routes aren't registered and the draft has no button.
-
-A second Fetch details rebuilds the whole draft, so when the open draft has edits (any field that differs from what the page gave, or notes), the page asks before replacing it; this also covered a "save" handed over from Listings, which the star on Listings replaced on 2026-12-02.
-
-`PUT /api/saved/:id` replaces the whole record (the form always sends every field); `DELETE /api/saved/:id` removes it. Edits never re-fetch the page.
+Until brief 45 (2026-12-05) the Saved tab kept a shortlist of flats saved from a pasted link: Fetch details read one
+listing page into a draft (a plain fetch, then Chromium, then five extractor layers), and Fill the gaps asked Wicket for
+the empty fields. The star on Listings (brief 44) replaced the shortlist; the code, the routes under `/api/saved` and the
+`WICKET_URL` and `WICKET_TOKEN` settings went. The `saved` table stays in a database made before then, unread
+([Data model](#data-model)). Why: [decisions.md](decisions.md), "The Saved tab and Fill the gaps are dropped".
 
 ## Data model
 
-Four tables. See `api/src/db/schema.sql` for the canonical version.
+Three tables, plus the sign-in tables. See `api/src/db/schema.sql` for the canonical version.
 
 - **sources** — one row per adapter we've implemented. Seeded at boot from the adapter registry, and made by an import for a source it doesn't know. The `search_url` and `enabled` columns are left from the Sources tab, unread since brief 43 (no migration drops a column). Then the last-run audit fields: when, whether it worked, and (since 2026-11-04) `last_run_count`, how many listings a run that worked returned.
 - **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape. Since 2026-12-02 two more columns: `gone_at`, set when a complete import no longer saw the listing and cleared when it is seen again (nothing is deleted), and `card_text`, the card's text for the search, which the import sends as `text` (`npm run refresh` takes it from the adapter's snippet); a one-off backfill under `user_version` 2 filled it from `raw_json`'s `snippet`. Under `user_version` 3 (2026-12-05) a one-off change deleted the `imobiliare` and `hitchmosher` sources and their listings, whose price history went with them; the feed's rows (`imobiliare-feed`) stayed. Also `starred_at` (2026-12-02), when the owner starred it; the import never touches it, and a starred listing stays visible under the Starred filter after it is gone.
-- **saved** — apartments the user saved from a link (session 5). One row per normalized URL (`UNIQUE`). The columns hold what the user confirmed; `raw_json` holds what the page said at fetch time (the draft, which layer filled each field, the description) and `fetched_at` when. Never touched by an import, never linked to `listings`.
 - **price_history** — append-only. Since 2026-12-02 one row per price change: a new listing, or a price that differs from the listing's latest row (it was one row per Refresh). Primary key is (listing, observed_at), so a second row in the same millisecond is a no-op.
 
-`listings` and `saved` both have `price_plus_vat` (2026-10-27): 1 when the page gave the price before VAT ("+ TVA"), and the tables then show "+TVA" beside the price and the €/m². It is NULL on rows from before the column. Columns added after the first release are listed in `db/migrate.ts`, which adds each one to an existing database at boot when it is missing.
+A database made before brief 45 (2026-12-05) also holds a **saved** table, the Saved tab's apartments: nothing reads it,
+nothing deletes it, and `schema.sql` no longer creates it, so a new database has none. Deleting it is a later call, once
+the owner has a dump (brief 45's owner step).
+
+`listings` has `price_plus_vat` (2026-10-27): 1 when the page gave the price before VAT ("+ TVA"), and the table then shows "+TVA" beside the price and the €/m². It is NULL on rows from before the column. Columns added after the first release are listed in `db/migrate.ts`, which adds each one to an existing database at boot when it is missing.
 
 Listings whose `last_seen` is older than the most recent refresh of their source are "stale" — likely delisted. UI dims them rather than deleting; the user might want to see the last known price. Since 2026-10-27 the table works this out from `/api/sources` on every load (`staleCutoffs` in `ListingsTable.tsx`): the source's `last_run_at` when its last run succeeded and found at least one listing, else the newest `last_seen` among its listings, minus 5 seconds. A failed run changes neither, so it dims nothing, and since 2026-11-04 neither does a run that found no listings: a site that changed its markup makes its adapter return an empty list, and every one of its listings looked delisted. `npm run refresh` marks such a source EMPTY; the Source select says "found no listings" beside its last run. The Age cell's title gives the last-seen time.
 
@@ -181,7 +135,7 @@ Listings whose `last_seen` is older than the most recent refresh of their source
 
 Two strategies live in `api/src/adapters/`:
 
-- **cheerio path** — a plain HTTP session with a browser UA + cookie persistence (`lib/fetch.ts`), then parse with cheerio. Used by 8 of the 9 search adapters. The session follows redirects by hand and checks every hop, as for a pasted link.
+- **cheerio path** — a plain HTTP session with a browser UA + cookie persistence (`lib/fetch.ts`), then parse with cheerio. Used by 6 of the 7 search adapters. The session follows redirects by hand and checks every hop.
 - **Feed path** — `imobiliare-feed` reads imobiliare.ro's RSS feed with one plain `fetch` that names the app, parsed by cheerio in XML mode; title and link only.
 - **Playwright path** — shared chromium launcher (`lib/playwright.ts`), navigate, wait for the listing grid, dump `page.content()` into cheerio. Used by storia.ro only. Every request the page makes, and every redirect hop, is refused if it goes to a local address.
 
@@ -193,19 +147,19 @@ Each of these is a category of complexity the user explicitly opted out of in sc
 
 ## What lives where
 
-- `api/src/server.ts` — the process: loads `.env` (`loadEnvFile()` in `config.ts`), imports the app after it, reads the settings, builds the app, listens, and closes with `close-with-grace` (the app, then the browser). In development tsx runs it as TypeScript; `npm run build` compiles `src/` to `api/dist/` with `tsc -p tsconfig.build.json` (tests, `testing/`, `scrape/` and fixtures left out, `db/schema.sql` copied), and the container runs `node dist/server.js`. Only this file listens.
+- `api/src/server.ts` — the process: loads `.env` (`loadEnvFile()` in `config.ts`), imports the app after it, reads the settings, builds the app, listens, and closes with `close-with-grace` (the app, then the browser, which nothing on the server launches since brief 45; brief 46 takes it out). In development tsx runs it as TypeScript; `npm run build` compiles `src/` to `api/dist/` with `tsc -p tsconfig.build.json` (tests, `testing/`, `scrape/` and fixtures left out, `db/schema.sql` copied), and the container runs `node dist/server.js`. Only this file listens.
 - `api/src/config.ts` — the one reader of the environment: `loadConfig()` names every bad variable, and `databasePath()`, `loadSeedConfig()` and `loadEnvFile()` sit beside it, with `loadRefreshConfig()` and `invocationDir()` for `npm run refresh`.
-- `api/src/app.ts` — `buildApp(config, { wicket, server })`: the zod compilers, the plugins in order (errors, Host, Origin, sign-in), then the features. It never listens.
+- `api/src/app.ts` — `buildApp(config, { server })`: the zod compilers, the plugins in order (errors, Host, Origin, sign-in), then the features. It never listens.
 - `api/src/plugins/` — what every route inherits, each in `fastify-plugin`: `errors.ts` (the one error handler, `{ error: string }`), `host-guard.ts` (DNS rebinding) and `origin-guard.ts` (other websites; there is no CORS), `auth.ts` (the vendored ward-auth plugin) and `accounts.ts` (the accounts on the app's database, which `seed.ts` also uses).
 - `api/src/seed.ts` — the script that makes a local account.
-- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources` (`GET` only), `listings`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks) and `saved` (the Saved tab and Fill the gaps). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL or the files) and the tests; `saved/details/` reads one listing page: `fetchPage.ts` (plain HTTP, Chromium fallback, bot-check detection), `extract.ts` (the five layers), `pageText.ts`, `fill.ts`, with `fixtures/` holding trimmed real pages for the tests.
+- `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources` (`GET` only), `listings`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL) and the tests.
 - `api/vendor/ward/`, `web/vendor/ward/` — the vendored ward-auth library (a generated copy; upgrade it with the wzd_auth repo's vendoring script, never by hand).
 - `api/src/db/` — schema, connection (opened when the module loads), `migrate.ts` (columns added after the first release). No ORM.
-- `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`, then a line in `scrape/sources.json`. Not a feature: `db/` seeds the sources from its registry, and both the server's `refresh` and `npm run refresh` run it.
+- `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`, then a line in `scrape/sources.json`. Not a feature: `db/` seeds the sources from its registry, and `npm run refresh` runs it.
 - `api/src/scrape/` — `npm run refresh`: `refresh.ts` (the entry: arguments, Ctrl+C, closing the browser), `run.ts` (the loop, `--source`, `--dry-run`, `--from`, the summary and the exit code), `post.ts` (the import request), `sources.json` (the search URLs) and `fixtures/sample-run.jsonl` (a made-up `--dry-run` file). It imports the adapters and `config.ts`, never `db/` or a feature, so a run creates no database.
-- `api/src/lib/` — shared infrastructure that imports no Fastify: `fetch.ts` (cookie-aware HTTP over `node:http`/`node:https`: redirects followed by hand, every hop checked, a lookup that connects only to public addresses), `url.ts` (normalize, site name, local-address guard), `playwright.ts` (browser singleton, and the filter that keeps Chromium off local addresses), `normalize.ts` (Romanian price/rooms/m² parsers), `wicket.ts`, `api-prefix.ts`, `error-body.ts`.
+- `api/src/lib/` — shared infrastructure that imports no Fastify: `fetch.ts` (cookie-aware HTTP over `node:http`/`node:https`: redirects followed by hand, every hop checked, a lookup that connects only to public addresses), `url.ts` (normalize, site name, local-address guard), `playwright.ts` (browser singleton, and the filter that keeps Chromium off local addresses), `normalize.ts` (Romanian price/rooms/m² parsers), `api-prefix.ts`, `error-body.ts`. `fetch.ts`, `url.ts`, `playwright.ts` and `normalize.ts` serve the adapters, so `npm run refresh`; brief 46 moves them out of the server.
 - `api/src/testing/test-app.ts` — a bare Fastify with the compilers and the error handler, for testing a feature alone.
-- `web/src/pages/` — `ListingsPage` (the unified table), `SavedPage` (add by link, the draft, the saved table, the edit dialog) and `SourcesPage` (per-source URL + enable toggle).
-- `web/src/lib/` — `format.ts` (price, m², €/m², floor formatting shared by both tables), `apartment.ts` (form strings ↔ saved record, floor input "P"/"D").
-- `web/src/components/` — `ListingsTable`, `PriceHistory` (inline-SVG sparkline), `ApartmentForm` (the draft and edit form), `SavedTable`, `ApiErrorNotice` (the alert with Retry that a page shows in place of its list when the API fails, worded by `apiErrorMessage` in `api.ts`), `AccountButton` (the user's name in the header and the account dialog).
+- `web/src/pages/` — `ListingsPage`, the one screen: the search, the head band and the table.
+- `web/src/lib/` — `format.ts` (price, m² and €/m² formatting), `search.ts` (the search and its address), `refreshPrompt.ts`, `useLayout.ts` (table or cards), `cn.ts`.
+- `web/src/components/` — `ListingsTable`, `PriceHistory` (inline-SVG sparkline), `RefreshPrompt`, `ApiErrorNotice` (the alert with Retry that a page shows in place of its list when the API fails, worded by `apiErrorMessage` in `api.ts`), `AccountButton` (the user's name in the header and the account dialog).
 - `web/src/` sign-in — `base.ts` (`API_BASE`, the app's base path), `auth.ts` (sets up the vendored hooks; a 401 asks again), `route.ts` (the three addresses), `AuthGate.tsx`, `LoginPage.tsx`, `messages.ts` (the hooks' error codes in words).

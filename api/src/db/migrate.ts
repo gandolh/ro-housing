@@ -2,7 +2,6 @@ import type Database from "better-sqlite3";
 
 const ADDED_COLUMNS: { table: string; column: string; type: string }[] = [
   { table: "listings", column: "price_plus_vat", type: "INTEGER" },
-  { table: "saved", column: "price_plus_vat", type: "INTEGER" },
   { table: "sources", column: "last_run_count", type: "INTEGER" },
   { table: "listings", column: "gone_at", type: "INTEGER" },
   { table: "listings", column: "card_text", type: "TEXT" },

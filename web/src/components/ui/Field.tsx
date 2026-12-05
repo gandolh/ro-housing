@@ -18,10 +18,3 @@ export const FieldDescription = forwardRef<
   <BaseField.Description ref={ref} {...props} className={cn("mt-1 text-xs text-ink-dim", className)} />
 ));
 FieldDescription.displayName = "FieldDescription";
-
-export const FieldError = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<typeof BaseField.Error>>(
-  ({ className, ...props }, ref) => (
-    <BaseField.Error ref={ref} {...props} className={cn("mt-1 text-xs text-bad", className)} />
-  ),
-);
-FieldError.displayName = "FieldError";

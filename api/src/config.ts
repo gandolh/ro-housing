@@ -26,7 +26,6 @@ export interface Config {
   publicOrigin: string;
   ward: WardClientOptions | undefined;
   trustedProxies: string[];
-  wicket: { url: string; token: string } | undefined;
   importToken: string | undefined;
 }
 
@@ -70,12 +69,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     );
   }
 
-  const wicketUrl = set(env.WICKET_URL);
-  const wicketToken = set(env.WICKET_TOKEN);
-  if (wicketUrl && !/^https?:$/.test(URL.canParse(wicketUrl) ? new URL(wicketUrl).protocol : "")) {
-    problems.push("WICKET_URL must be Wicket's API base, such as https://example.com/wicket-api.");
-  }
-
   const importToken = set(env.RO_HOUSING_IMPORT_TOKEN);
   if (importToken !== undefined && importToken.length < MIN_IMPORT_TOKEN_LENGTH) {
     problems.push(
@@ -95,7 +88,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .split(",")
       .map((entry) => entry.trim())
       .filter((entry) => entry !== ""),
-    wicket: wicketUrl && wicketToken ? { url: wicketUrl, token: wicketToken } : undefined,
     importToken,
   };
 }

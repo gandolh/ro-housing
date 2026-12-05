@@ -4,7 +4,6 @@ import { ConfigError, databasePath, loadConfig, loadEnvFile, type Config } from 
 loadEnvFile();
 const { buildApp } = await import("./app.ts");
 const { closeBrowser, configureBrowser } = await import("./lib/playwright.ts");
-const { wicketClient } = await import("./lib/wicket.ts");
 
 let config: Config;
 try {
@@ -16,7 +15,6 @@ try {
 }
 
 const app = await buildApp(config, {
-  wicket: config.wicket && wicketClient(config.wicket),
   server: {
     logger: true,
     keepAliveTimeout: 125_000,
@@ -26,11 +24,6 @@ configureBrowser({ disableDevShm: config.chromiumDisableDevShm });
 app.log.info(`database: ${databasePath()}; public origin: ${config.publicOrigin}`);
 app.log.info(
   config.ward ? "Sign in with Ward is on" : "WARD_OIDC_ISSUER is not set: local accounts only, no Sign in with Ward",
-);
-app.log.info(
-  config.wicket
-    ? `Fill the gaps is on, through Wicket at ${config.wicket.url}`
-    : "WICKET_URL or WICKET_TOKEN is not set: no Fill the gaps",
 );
 
 try {

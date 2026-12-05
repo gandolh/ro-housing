@@ -1,32 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ScrapeResult, Source } from "./api.ts";
+import type { Source } from "./api.ts";
 import { App } from "./App.tsx";
-
-const LINK = "https://www.storia.ro/ro/oferta/apartament-2-camere-IDIUGS";
-
-const DRAFT: ScrapeResult = {
-  url: LINK,
-  site: "storia.ro",
-  existing: null,
-  draft: {
-    title: "Apartament 2 camere",
-    priceEur: 72000,
-    rooms: 2,
-    sqm: 42,
-    floor: 4,
-    floorsTotal: 5,
-    yearBuilt: 1980,
-    location: null,
-    partitioning: null,
-    imageUrl: null,
-    pricePlusVat: false,
-  },
-  found: ["title", "priceEur", "rooms", "sqm", "floor", "floorsTotal", "yearBuilt"],
-  via: "fetch",
-  problem: null,
-};
 
 function storia(over: Partial<Source> = {}): Source {
   return {
@@ -67,42 +42,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("<App> tabs", () => {
-  it("keeps an open draft and its notes when going to Listings and back", async () => {
+describe("<App>", () => {
+  it("is one screen: the listings search, no tabs and no Refresh button", async () => {
     const calls = mockApi({
       "GET /api/listings": () => [],
       "GET /api/sources": () => [storia()],
-      "GET /api/saved": () => [],
-      "POST /api/saved/scrape": () => DRAFT,
-    });
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.click(screen.getByRole("tab", { name: "Saved" }));
-    await user.type(screen.getByRole("textbox", { name: "Listing link" }), LINK);
-    await user.click(screen.getByRole("button", { name: "Fetch details" }));
-    const notes = await screen.findByRole("textbox", { name: "Notes" });
-    await user.type(notes, "call the agent on Monday");
-
-    await user.click(screen.getByRole("tab", { name: "Listings" }));
-    expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Saved" }));
-
-    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("call the agent on Monday");
-    expect(screen.getByRole("textbox", { name: "Listing link" })).toHaveValue(LINK);
-    expect(calls.filter((c) => c === "POST /api/saved/scrape")).toHaveLength(1);
-    expect(calls.filter((c) => c === "GET /api/saved")).toHaveLength(1);
-  });
-
-  it("has two tabs, Listings and Saved, and no Refresh button", async () => {
-    mockApi({
-      "GET /api/listings": () => [],
-      "GET /api/sources": () => [storia()],
-      "GET /api/saved": () => [],
     });
     render(<App />);
 
-    expect((await screen.findAllByRole("tab")).map((t) => t.textContent)).toEqual(["Listings", "Saved"]);
+    expect(await screen.findByRole("searchbox", { name: "Search" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+    expect(calls.some((c) => c.includes("/api/saved"))).toBe(false);
   });
 });

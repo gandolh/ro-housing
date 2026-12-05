@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openTab, SCREENS, setTheme, test } from "./fixtures.ts";
+import { expect, setTheme, test } from "./fixtures.ts";
 
 const THEMES = ["light", "dark"] as const;
 
@@ -25,40 +25,37 @@ async function everyFocusShowsARing(page: Page): Promise<string[]> {
   return bad;
 }
 
+const screen = "Listings";
+
 for (const theme of THEMES) {
-  for (const screen of SCREENS) {
-    test(`focus ring on every control: ${screen}, ${theme}`, async ({ app: page }) => {
-      await setTheme(page, theme);
-      await openTab(page, screen);
-      expect(await everyFocusShowsARing(page)).toEqual([]);
-    });
+  test(`focus ring on every control: ${screen}, ${theme}`, async ({ app: page }) => {
+    await setTheme(page, theme);
+    expect(await everyFocusShowsARing(page)).toEqual([]);
+  });
 
-    test(`no running transition with reduced motion: ${screen}, ${theme}`, async ({ app: page }) => {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await setTheme(page, theme);
-      await openTab(page, screen);
-      const moving = await page.evaluate(() => ({
-        animations: document.getAnimations().length,
-        transitions: [...document.querySelectorAll("*")]
-          .filter((el) =>
-            getComputedStyle(el)
-              .transitionDuration.split(",")
-              .some((d) => parseFloat(d) > 0),
-          )
-          .map((el) => el.tagName.toLowerCase()),
-      }));
-      expect(moving).toEqual({ animations: 0, transitions: [] });
-    });
+  test(`no running transition with reduced motion: ${screen}, ${theme}`, async ({ app: page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await setTheme(page, theme);
+    const moving = await page.evaluate(() => ({
+      animations: document.getAnimations().length,
+      transitions: [...document.querySelectorAll("*")]
+        .filter((el) =>
+          getComputedStyle(el)
+            .transitionDuration.split(",")
+            .some((d) => parseFloat(d) > 0),
+        )
+        .map((el) => el.tagName.toLowerCase()),
+    }));
+    expect(moving).toEqual({ animations: 0, transitions: [] });
+  });
 
-    for (const width of [390, 360]) {
-      test(`no sideways scroll at ${width}: ${screen}, ${theme}`, async ({ app: page }) => {
-        await page.setViewportSize({ width, height: 844 });
-        await setTheme(page, theme);
-        await openTab(page, screen);
-        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-        expect(scrollWidth).toBeLessThanOrEqual(width);
-      });
-    }
+  for (const width of [390, 360]) {
+    test(`no sideways scroll at ${width}: ${screen}, ${theme}`, async ({ app: page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await setTheme(page, theme);
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth).toBeLessThanOrEqual(width);
+    });
   }
 }
 

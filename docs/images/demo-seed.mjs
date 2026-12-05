@@ -102,84 +102,16 @@ LISTINGS.forEach(([source, title, rooms, sqm, location, age, prices, opts], i) =
   });
 });
 
-const SAVED = [
-  {
-    url: "https://www.storia.ro/ro/oferta/exemplu-2-camere-soarelui",
-    title: "Apartament 2 camere, Soarelui, centrală proprie",
-    priceEur: 89000,
-    rooms: 2,
-    sqm: 52,
-    floor: 3,
-    floorsTotal: 4,
-    yearBuilt: 1984,
-    location: "Soarelui",
-    partitioning: "decomandat",
-    notes: "Seen on Saturday. Bright, the kitchen needs redoing.",
-  },
-  {
-    url: "https://foxfort.ro/vanzare-apartamente/timisoara/exemplu-iosefin",
-    title: "Apartament 3 camere, zona Iosefin, bloc nou",
-    priceEur: 135000,
-    rooms: 3,
-    sqm: 74,
-    floor: 2,
-    floorsTotal: 6,
-    yearBuilt: 2021,
-    location: "Iosefin",
-    partitioning: "semidecomandat",
-    notes: "The parking space costs 12.000 € on top.",
-  },
-  {
-    url: "https://www.apostuestate.ro/exemplu-2-camere-freidorf.html",
-    title: "Apartament 2 camere, Freidorf, bloc 2025",
-    priceEur: 102000,
-    rooms: 2,
-    sqm: 50,
-    floor: 3,
-    floorsTotal: 3,
-    yearBuilt: 2025,
-    location: "Freidorf",
-    partitioning: "semidecomandat",
-    pricePlusVat: true,
-    notes: "New block, the price is before VAT. No bus stop close by yet.",
-  },
-  {
-    url: "https://districtestate.ro/proprietate/exemplu-elisabetin/",
-    title: "Apartament 4 camere, Elisabetin, casă interbelică",
-    priceEur: 245000,
-    rooms: 4,
-    sqm: 112,
-    floor: 0,
-    floorsTotal: 2,
-    yearBuilt: 1936,
-    location: "Elisabetin",
-    partitioning: "decomandat",
-    notes: "Ground floor with a garden. High ceilings.",
-  },
-  {
-    url: "https://www.primum.ro/exemplu-2-camere-calea-aradului.html",
-    title: "Apartament 2 camere, Calea Aradului, lift",
-    priceEur: 108000,
-    rooms: 2,
-    sqm: 50,
-    floor: 6,
-    floorsTotal: 10,
-    yearBuilt: 1980,
-    location: "Calea Aradului",
-    partitioning: "decomandat",
-    notes: "The agent says the price is negotiable.",
-  },
-];
+// Two listings carry a star, so the Starred filter has something to show.
+const STARRED = ["demo-1", "demo-6"];
+const idOf = db.prepare(`SELECT id FROM listings WHERE source_uid = ?`);
 
-for (const s of SAVED) {
-  const res = await fetch(`${api}/api/saved`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Cookie: cookie },
-    body: JSON.stringify({ imageUrl: null, ...s }),
-  });
-  if (res.status !== 201 && res.status !== 409) {
-    throw new Error(`POST /api/saved → ${res.status}: ${await res.text()}`);
+for (const uid of STARRED) {
+  const { id } = idOf.get(uid);
+  const res = await fetch(`${api}/api/listings/${id}/star`, { method: "PUT", headers: { Cookie: cookie } });
+  if (res.status !== 204) {
+    throw new Error(`PUT /api/listings/${id}/star → ${res.status}: ${await res.text()}`);
   }
 }
 
-console.log(`seeded ${LISTINGS.length} listings and ${SAVED.length} saved apartments`);
+console.log(`seeded ${LISTINGS.length} listings, ${STARRED.length} of them starred`);

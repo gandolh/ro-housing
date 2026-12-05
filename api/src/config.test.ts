@@ -32,7 +32,6 @@ describe("loadConfig", () => {
       publicOrigin: "http://127.0.0.1:5173",
       ward: undefined,
       trustedProxies: [],
-      wicket: undefined,
       importToken: undefined,
     });
   });
@@ -58,12 +57,9 @@ describe("loadConfig", () => {
     expect((error as Error).message).not.toContain(short);
   });
 
-  it("turns Fill the gaps on only with both Wicket settings", () => {
-    const both = { WICKET_URL: "https://example.com/wicket-api", WICKET_TOKEN: "not-a-real-token" };
-    expect(loadConfig(both).wicket).toEqual({ url: both.WICKET_URL, token: both.WICKET_TOKEN });
-    expect(loadConfig({ WICKET_URL: both.WICKET_URL }).wicket).toBeUndefined();
-    expect(loadConfig({ WICKET_TOKEN: both.WICKET_TOKEN, WICKET_URL: " " }).wicket).toBeUndefined();
-    expect(() => loadConfig({ ...both, WICKET_URL: "wicket-api" })).toThrow(/WICKET_URL/);
+  it("ignores the Wicket settings a stack may still pass", () => {
+    const config = loadConfig({ WICKET_URL: "wicket-api", WICKET_TOKEN: "not-a-real-token" });
+    expect(config).not.toHaveProperty("wicket");
   });
 
   it("reads the container’s settings", () => {

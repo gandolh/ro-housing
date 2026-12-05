@@ -19,13 +19,13 @@ Replace the manual ritual of opening 6–8 tabs and comparing listings across si
 - Core fields: price, rooms, m², location, source link.
 - Per-listing price history that accumulates one data point per price change.
 - On-demand refresh with `npm run refresh` on the owner's computer; since brief 43 the server has no Refresh button. No scheduler, no background jobs.
-- **Saved apartments** (session 5): paste one listing's link, the app reads what it can from the page into a draft, the user confirms or edits every field, and the apartment is saved to a shortlist table for comparing. Works with any site; reads storia.ro and the agency sites well, and falls back to typing by hand when a site shows a bot check (imobiliare.ro, as of 2026-10-16). Same shape as shelfmark's scan-a-book flow: the page is a draft, nothing is saved without the user.
+- **A star on each listing** (2026-12-02) keeps a shortlist: the Starred filter lists the starred ones, gone listings included. It replaced the Saved tab (session 5: a pasted link read into a draft, confirmed field by field), which went on 2026-12-05 with Fetch details and Fill the gaps (brief 45).
 
 ## Out of scope
 
 - Rent listings, cities other than Timișoara, multi-user. (Sign-in and hosting were out until 2026-11-04.)
 - Deduplication across sites. Same apartment on imobiliare + on the agency's own site shows up twice with different source badges — that's a feature, not a bug (lets the user compare).
-- Image storage. Source links carry the photos; we don't pull them. A saved apartment keeps the link to the page's main photo and shows it as a thumbnail, so the thumbnail breaks if the listing is taken down.
+- Image storage. Source links carry the photos; we don't pull them, and the app shows none.
 - Map view / geocoding. Location is a free-form neighborhood string.
 - Background refresh, alerting, email notifications.
 

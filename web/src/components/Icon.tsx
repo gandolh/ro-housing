@@ -14,7 +14,6 @@ const PATHS = {
       <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
     </>
   ),
-  bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
   star: <path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z" />,
   warn: (
     <>
@@ -30,26 +29,6 @@ const PATHS = {
     </>
   ),
   check: <path d="M5 12l5 5 9-10" />,
-  image: (
-    <>
-      <rect x="3" y="4" width="18" height="16" />
-      <circle cx="9" cy="10" r="2" />
-      <path d="M3 18l6-5 4 3 3-2 5 4" />
-    </>
-  ),
-  pencil: (
-    <>
-      <path d="M4 20l1-5L16 4l4 4L9 19z" />
-      <path d="M14 6l4 4" />
-    </>
-  ),
-  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
-  list: (
-    <>
-      <path d="M8 6h12M8 12h12M8 18h12" />
-      <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
-    </>
-  ),
   ring: <circle cx="12" cy="12" r="6" />,
   dot: <circle cx="12" cy="12" r="12" />,
 };

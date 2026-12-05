@@ -50,7 +50,7 @@ export function LoginPage() {
     <main className="grid min-h-screen place-items-center px-4" aria-busy={pending || ward.pending || undefined}>
       <Panel className="w-full max-w-sm px-5 py-5 shadow-island dark:shadow-none">
         <h1 className="text-xl font-bold uppercase tracking-tight">ro-housing</h1>
-        <p className="mt-1 text-base text-ink-dim">Sign in to see the listings and your shortlist.</p>
+        <p className="mt-1 text-base text-ink-dim">Sign in to see the listings.</p>
         {notice !== null && (
           <p role="status" className="mt-3 border border-rule bg-panel-alt px-2 py-1.5 text-xs">
             {notice}

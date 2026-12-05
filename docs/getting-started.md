@@ -59,7 +59,7 @@ The web app is built for `/ro-housing/`; `RO_HOUSING_BASE` moves it at build tim
 ## First use
 
 1. **Listings.** Run `npm run refresh` ([Refreshing](#refreshing), below). The scrapers run one site after another on your computer, the command prints how many listings each site gave or why it failed, and the table shows them. A changed price adds a point to the listing's price history.
-2. **Saved.** Paste one listing's link and press Fetch details, or press "save" on a row in Listings. Check the draft, fill the gaps, add a note and press Save. A link that is already saved shows "Already saved" with Edit instead of fetching again.
+2. **Star.** Press the star on a listing you want to keep. **Starred** among the filters lists the starred ones, gone listings included, so the shortlist survives a refresh.
 
 Nothing runs in the background: the data is as fresh as your last `npm run refresh`.
 

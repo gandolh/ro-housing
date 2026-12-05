@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, openTab, SCREENS, setTheme, test } from "./fixtures.ts";
+import { expect, listings, setTheme, test } from "./fixtures.ts";
 
 const DIR = process.env.SHOTS_DIR;
 const SIZES = [
@@ -11,14 +11,11 @@ const SIZES = [
 
 async function firstScreenRows(page: Page, height: number): Promise<number> {
   return page.evaluate((h) => {
-    const bar = document.querySelector<HTMLElement>('[role="tablist"]');
-    const barTop = bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().top : h;
-    const limit = Math.min(h, barTop === h ? h : Math.max(barTop, h - 64));
-    const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
-    const rows = [...(panel?.querySelectorAll("tbody tr, ul > li") ?? [])] as HTMLElement[];
+    const island = document.querySelector("section[aria-label='Listings']");
+    const rows = [...(island?.querySelectorAll("tbody tr, ul > li") ?? [])] as HTMLElement[];
     return rows.filter((r) => {
       const b = r.getBoundingClientRect();
-      return b.top >= 0 && b.bottom <= limit && b.height > 0;
+      return b.top >= 0 && b.bottom <= h && b.height > 0;
     }).length;
   }, height);
 }
@@ -26,7 +23,7 @@ async function firstScreenRows(page: Page, height: number): Promise<number> {
 async function tightestCellGap(page: Page): Promise<{ gap: number; row: string } | null> {
   return page.evaluate(() => {
     let worst: { gap: number; row: string } | null = null;
-    const rows = document.querySelectorAll('[role="tabpanel"]:not([hidden]) tbody tr');
+    const rows = document.querySelectorAll("section[aria-label='Listings'] tbody tr");
     for (const tr of rows) {
       const boxes: DOMRect[] = [];
       for (const td of tr.querySelectorAll("td")) {
@@ -55,16 +52,13 @@ async function tightestCellGap(page: Page): Promise<{ gap: number; row: string }
 for (const size of [...SIZES, { w: 360, h: 800 }, { w: 1024, h: 800 }, { w: 768, h: 900 }] as const) {
   test(`counts and gaps at ${size.w}x${size.h}`, async ({ app: page }) => {
     await page.setViewportSize({ width: size.w, height: size.h });
-    for (const screen of SCREENS) {
-      await openTab(page, screen);
-      await page.waitForTimeout(400);
-      const rows = await firstScreenRows(page, size.h);
-      const gap = await tightestCellGap(page);
-      console.log(
-        `COUNT ${screen} ${size.w}x${size.h}: ${rows} whole rows; tightest cell gap ${gap?.gap.toFixed(1) ?? "n/a"} (${gap?.row ?? ""})`,
-      );
-      if (gap) expect(gap.gap, `${screen} ${size.w}: ${gap.row}`).toBeGreaterThanOrEqual(8);
-    }
+    await page.waitForTimeout(400);
+    const rows = await firstScreenRows(page, size.h);
+    const gap = await tightestCellGap(page);
+    console.log(
+      `COUNT Listings ${size.w}x${size.h}: ${rows} whole rows; tightest cell gap ${gap?.gap.toFixed(1) ?? "n/a"} (${gap?.row ?? ""})`,
+    );
+    if (gap) expect(gap.gap, `Listings ${size.w}: ${gap.row}`).toBeGreaterThanOrEqual(8);
   });
 }
 
@@ -76,14 +70,8 @@ test.describe("screenshots", () => {
         mkdirSync(DIR ?? ".", { recursive: true });
         await page.setViewportSize({ width: size.w, height: size.h });
         await setTheme(page, theme);
-        for (const screen of SCREENS) {
-          await openTab(page, screen);
-          await page.waitForTimeout(150);
-          await page.screenshot({
-            path: join(DIR ?? ".", `${screen.toLowerCase()}-${theme}-${size.w}.png`),
-            fullPage: true,
-          });
-        }
+        await page.waitForTimeout(150);
+        await page.screenshot({ path: join(DIR ?? ".", `listings-${theme}-${size.w}.png`), fullPage: true });
       });
     }
   }
@@ -105,7 +93,7 @@ test.describe("undrawn screens", () => {
       await shoot(page, "signin");
     });
 
-    test(`dialogs and states ${size.w}`, async ({ app: page }) => {
+    test(`dialogs ${size.w}`, async ({ app: page }) => {
       await page.setViewportSize({ width: size.w, height: size.h });
       await setTheme(page, "light");
 
@@ -113,48 +101,23 @@ test.describe("undrawn screens", () => {
       await shoot(page, "account");
       await page.keyboard.press("Escape");
 
-      await page.getByRole("button", { name: /Report/ }).click();
-      await shoot(page, "report");
+      await page.getByRole("button", { name: "Refresh prompt" }).click();
+      await shoot(page, "refresh-prompt");
       await page.keyboard.press("Escape");
-
-      await openTab(page, "Saved");
-      await page
-        .getByRole("button", { name: /^Edit / })
-        .first()
-        .click();
-      await shoot(page, "edit");
-      await page.keyboard.press("Escape");
-
-      await page.getByLabel("Listing link").fill("https://example.com/storia/stub");
-      await page.getByRole("button", { name: "Fetch details" }).click();
-      await page.getByText(/Read 4 of 10 fields/).waitFor();
-      await shoot(page, "draft");
-      await page.getByRole("button", { name: "Fill the gaps" }).click();
-      await page.waitForTimeout(300);
-      await shoot(page, "fill-gaps");
-      await page.getByRole("button", { name: "Discard" }).first().click();
     });
 
     test(`empty and error states ${size.w}`, async ({ app: page }) => {
       await page.setViewportSize({ width: size.w, height: size.h });
       await page.route("**/api/listings**", (route) => route.fulfill({ json: [] }));
-      await page.route("**/api/saved", (route) =>
-        route.request().method() === "GET" ? route.fulfill({ json: [] }) : route.continue(),
-      );
       await page.reload();
-      await page.getByRole("tab", { name: /Listings/ }).waitFor();
+      await listings(page).waitFor();
       await shoot(page, "listings-empty");
-      await openTab(page, "Saved");
-      await shoot(page, "saved-empty");
 
       await page.route("**/api/listings**", (route) => route.abort());
-      await page.route("**/api/saved", (route) => route.fulfill({ status: 500, json: { error: "boom" } }));
       await page.route("**/api/sources", (route) => route.abort());
       await page.reload();
-      await page.getByRole("tab", { name: /Listings/ }).waitFor();
+      await listings(page).waitFor();
       await shoot(page, "listings-error");
-      await openTab(page, "Saved");
-      await shoot(page, "saved-error");
     });
   }
 });

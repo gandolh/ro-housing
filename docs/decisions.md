@@ -55,19 +55,24 @@ A `button { background: transparent; border: none; padding: 0 }` block in `style
 
 ## Saved apartments (session 5)
 
+*This section is history: brief 45 (2026-12-05) removed the Saved tab, Fetch details and Fill the gaps. See [The Saved tab and Fill the gaps are dropped](#the-saved-tab-and-fill-the-gaps-are-dropped).*
+
 ### A separate `saved` table, not a flag on `listings`
 `listings` is overwritten by every Refresh. A saved apartment holds values the user confirmed or typed (a corrected price, a floor the page didn't give, notes), and a Refresh must never touch them. It also covers sites that have no search adapter at all. So: its own table, keyed by normalized URL, with no link to `listings`. Cost: a listing that is in both shows up in both, with no price history on the saved side.
 
 ### The page is a draft; nothing is saved without the user
+*Retired 2026-12-05 with the Saved tab ([brief 45](#the-saved-tab-and-fill-the-gaps-are-dropped)); kept as history.*
 Same rule as shelfmark's book lookup. `POST /api/saved/scrape` only reads; the form marks every field "from page", "edited" or "not on page"; only Save writes. Scrapers are wrong in quiet ways (apostu's own page says "decomandat" in the prose and "semidecomandat" in its details block), so the user is the last check, not the extractor.
 
 ### One generic extractor, not one per site
+*Retired 2026-12-05 with the Saved tab ([brief 45](#the-saved-tab-and-fill-the-gaps-are-dropped)); kept as history.*
 The search adapters are per site because search cards differ a lot. Listing pages mostly carry Open Graph tags and a details block of Romanian labels, so one layered extractor covers storia (its JSON) and the four agency sites tested, and does something useful on a site never seen. Only storia has a site-specific layer, because its JSON is exact.
 
 ### Blocked means blocked
 When a site shows a CAPTCHA even to headless Chromium (imobiliare.ro's DataDome on 2026-10-16), the app says so and opens the empty form with the link filled in. It does not add stealth plugins or solve challenges. Shelfmark took the same stance on the national library's CAPTCHA.
 
 ### Store the photo's link, not the photo
+*Retired 2026-12-05 with the Saved tab ([brief 45](#the-saved-tab-and-fill-the-gaps-are-dropped)); kept as history.*
 Keeps the "no image storage" scope. The thumbnail breaks if the listing is taken down; `raw_json` still has what the page said. Revisit if dead thumbnails get annoying: download once on save, as shelfmark does for covers.
 
 ### Refuse local addresses in the scrape endpoint
@@ -87,6 +92,7 @@ The check is on `Origin`, not only on the missing CORS headers, because a plain 
 Since 2026-10-28 a second `onRequest` hook (`api/src/plugins/host-guard.ts`, registered before the `Origin` one) closes it. It answers 403 when the `Host` header is missing or its hostname is not `localhost`, `127.0.0.1` or `[::1]`, plus the `HOST` address when that variable binds the API to another one. A rebound page can hide its `Origin` but not its `Host`, which still names its own site. Only the hostname is compared, not the port, so moving the API or Vite to another port needs no change. Vite's proxy shorthand sets `changeOrigin`, so the app's own requests reach the API as `Host: 127.0.0.1:3000` whichever name the browser used. Vite answers a rebound name on its own port with 403 too (`server.allowedHosts`), before the proxy runs. With `HOST=0.0.0.0` other machines are refused unless they use the name in `HOST`, so a LAN setup sets `HOST` to the machine's LAN address.
 
 ### The tab pages stay mounted; one Refresh at a time
+*Retired: the Refresh went with brief 43 and the tabs with brief 45 (2026-12-05); kept as history.*
 Base UI unmounts a hidden tab panel by default, so leaving Saved threw away an open draft with its notes, and leaving Listings dropped the sort, the filter and the result of a running Refresh, then offered Refresh again. All three panels now use `keepMounted`. The cost is that a hidden page does not re-read the API when it comes back; only Sources needs to (its last-run lines change with every Refresh), so it re-reads them each time its tab opens and keeps rows with unsaved edits. Separately, `POST /api/refresh` answers 409 while a run is in progress, so two Refreshes never hit the sites in parallel, whatever the UI does.
 
 ### Prices before VAT are marked, not converted
@@ -120,6 +126,7 @@ Every site answered the VPS as it answers the owner's computer on 2026-11-04 (im
 The VPS has 3.7 GiB of RAM for every app on it, and the owner decided on 2026-11-04, after a memory review of the box, that its apps run built JavaScript started by `node` itself: no `tsx` (which keeps esbuild and its transform work in every process) and no `npm` sitting above the server. The image compiles the API in a build stage with plain `tsc` (`api/tsconfig.build.json`, `npm run build`): `rewriteRelativeImportExtensions` turns the source's `./app.ts` imports into `./app.js`, tsc compiles the parameter properties Node's own type stripping refuses, and the build copies `db/schema.sql` beside `db/index.js`. A bundler was not needed: tsc emits this code cleanly, and `dist/` keeps `src/`'s layout, so `paths.ts` still finds the repo root two levels up and `dist/` imports the vendored ward-auth at the same relative path. The runtime stage holds `dist/`, `vendor/`, `package.json` (for `"type": "module"`) and the production dependencies; `tsx`, TypeScript and the tests are not in it. `npm run dev` and `npm run seed` stay on tsx for development; `npm start` runs the build, like the container. Measured on the laptop, the same container idle: about 112 MiB in `docker stats` and 12 tasks as built JavaScript, against about 160 MiB and 24 tasks under `tsx` (whose esbuild helper also kept a second process and a little CPU busy); the image is 12 MB smaller.
 
 ### A model only on request, through Wicket
+*Retired 2026-12-05 with the Saved tab ([brief 45](#the-saved-tab-and-fill-the-gaps-are-dropped)); kept as history.*
 The "No Firecrawl" call above left one use for a model: reading the fields the rules missed, when the owner asks. On 2026-11-04 the owner settled how, and it was built on 2026-11-05. A "Fill the gaps" button on the Saved draft starts one job on Wicket, the estate's queue for LLM calls, which holds the Ollama Cloud key, runs one call at a time and picks the model. The job reads the page text Fetch details kept (the input the research scored: the URL, the title and tags, the JSON scripts, the visible text), so the site is not asked a second time. It asks only for the fields still empty, with a JSON schema where every field may be null and a prompt that says never to guess. The answer goes through the extractor's sanity ranges, and the form fills a field only if it is still empty when the answer comes, marked "from AI" until edited. Nothing is saved until Save, and raw_json records which fields the model gave and its name. While the job waits, the form shows Wicket's ticket line ("You're number N, now serving M") and a Cancel. Rejected: a model inside Refresh or Fetch details (the research's slow CPU runs and the invented flat), a model on the box itself (Wicket asks the cloud only since 2026-11-04, so the box keeps its memory), and the browser calling Wicket directly (the token stays on the server). The button is off without `WICKET_URL` and `WICKET_TOKEN`, and disabled on a bot-check draft, where there is no listing to read.
 
 ## Fetching on someone else's say-so (2026-11-06)
@@ -147,7 +154,7 @@ The repo adopted the estate's house style: Prettier at width 120 with trailing c
 
 **`api/tsconfig.json` keeps the house flags itself.** The Docker build stage copies only `api/`, so a base extended from `../vendor/` would not exist there. `web/tsconfig.json` extends the vendored base and overrides the module settings for Vite. `exactOptionalPropertyTypes` is not on yet (16 errors in `api`, 4 in `web`).
 
-**Temporary exceptions**, each with a dated comment that says what removes it: `react-hooks/set-state-in-effect` and `react-hooks/refs` are warnings (four pages set state in an effect and `SavedPage` reads a ref while rendering; each fix changes render timing and needs a test first), `check-base-ui` reports nothing and runs strict. (The other three went on 2026-11-12, with the server in the code structure below: `n/no-process-env` and dependency-cruiser's `lib-without-fastify` are errors, `check-structure` is strict.) `!` is an error in source and a warning in tests (24 left).
+**Temporary exceptions**, each with a dated comment that says what removes it: `react-hooks/set-state-in-effect` is a warning (pages set state in an effect; each fix changes render timing and needs a test first; one is left, in `ListingsPage`), and so was `react-hooks/refs` until 2026-12-05, when `SavedPage`, the one page that read a ref while rendering, went with brief 45, `check-base-ui` reports nothing and runs strict. (The other three went on 2026-11-12, with the server in the code structure below: `n/no-process-env` and dependency-cruiser's `lib-without-fastify` are errors, `check-structure` is strict.) `!` is an error in source and a warning in tests (24 left).
 
 ## Base UI by the conventions (2026-11-11)
 
@@ -197,6 +204,8 @@ The owner approved the redesign "The console, re-ruled" on the estate redesign b
 
 ### Phone navigation is a bottom bar (changed 2026-11-13)
 
+*Retired 2026-12-05: with one screen left there is no tab bar on any width ([brief 45](#the-saved-tab-and-fill-the-gaps-are-dropped)); kept as history.*
+
 - **Was:** the top tabs on every width.
 - **Now:** below 821 px the same Base UI `TabsList` (every panel still `keepMounted`) is a sticky bottom bar of Listings, Saved and Sources. One list, so each tab exists once for assistive tech.
 
@@ -211,6 +220,8 @@ The owner approved the redesign "The console, re-ruled" on the estate redesign b
 
 
 ### The listing page is fenced as data in the fill prompt (2026-11-24)
+
+*Retired 2026-12-05 with the Saved tab ([brief 45](#the-saved-tab-and-fill-the-gaps-are-dropped)); kept as history.*
 
 - **Now:** "Fill the gaps" sends the page as the user message between `<<<LISTING PAGE>>>` and `<<<END LISTING PAGE>>>`, any copy of either marker in the page is removed first (repeatedly, case and spacing ignored), and the system message says the fenced text is a web page to read whose orders are not orders.
 - **Why it is cheap:** the stakes are low. The JSON schema, `mergeFill()` and the extractor's sanity ranges already drop anything outside the asked fields and ranges, a filled field is marked "from AI", and nothing is saved until the owner presses Save. The fence is a second layer, not the defence.
@@ -312,6 +323,23 @@ with them (`ON DELETE CASCADE`). The RSS feed's rows (`imobiliare-feed`) stay.
 The brief waited on the owner's first live refresh through the import. On 2026-12-05 the owner asked for the box to be
 simulated in Docker instead and the code written; the import half ran there, through Caddy (the live sites are not
 reachable from the build session). The first live refresh is now an owner step of the rollout.
+
+### The Saved tab and Fill the gaps are dropped
+
+Brief 45 (2026-12-05). The owner's answer on 2026-12-02 was "Star instead": the star on each listing (brief 44) is the
+shortlist, so the Saved tab went with everything that served it: Fetch details and its one-page reader
+(`features/saved/details/`), Fill the gaps and the Wicket client, `WICKET_URL` and `WICKET_TOKEN`, every route under
+`/api/saved`, and the web app's page, form and table. With one screen left the tab bar went too, on a phone as well:
+the app is the header, the Listings island and the footer.
+
+Code goes, data stays. `schema.sql` no longer creates the `saved` table, so a new database has none, but a database made
+before keeps the table and its rows, unread; `migrate.ts` stopped adding a column to it, which would fail where the
+table is missing. Deleting the table is a later call, once the owner has a dump (brief 45's owner step 1). The rulings
+it retires stay above as history, each marked: "The page is a draft", "One generic extractor", "Store the photo's
+link", "A model only on request, through Wicket", the fill prompt's fence and "Phone navigation is a bottom bar".
+
+`lib/fetch.ts`, `lib/url.ts`, `lib/normalize.ts` and `lib/playwright.ts` stay for the adapters until brief 46 moves
+them; `normalizeListingUrl()` and `siteOf()` in `lib/url.ts` now have only their tests as callers; brief 46 can drop them when it moves the file.
 
 ### The Report button is dropped
 

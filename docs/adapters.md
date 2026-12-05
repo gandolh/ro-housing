@@ -78,14 +78,14 @@ Every adapter reads the price with `extractPriceEur(cardText)` from `lib/normali
 These get filled in as adapters are built. Includes things worth remembering: the URL pattern, the selectors that work today, known quirks. **Do not rely on this file for current selectors** — when an adapter breaks, fix the code first, update this note second.
 
 ### imobiliare.ro (search, removed)
-- **Removed 2026-12-05 (brief 43).** Since 2026-10-16 plain fetch got Cloudflare's "Attention Required!" 403 and headless Chromium a DataDome CAPTCHA (`geo.captcha-delivery.com`), so its search adapter returned nothing. A pasted imobiliare link still opens an empty Saved form. Its quirks (a price in the title, discounts beside the price, "1,5 camere") are in git history before brief 43; `parseRooms()` and `extractPriceEur()` keep their regression tests in `normalize.test.ts`.
+- **Removed 2026-12-05 (brief 43).** Since 2026-10-16 plain fetch got Cloudflare's "Attention Required!" 403 and headless Chromium a DataDome CAPTCHA (`geo.captcha-delivery.com`), so its search adapter returned nothing. Its quirks (a price in the title, discounts beside the price, "1,5 camere") are in git history before brief 43; `parseRooms()` and `extractPriceEur()` keep their regression tests in `normalize.test.ts`.
 
 ### imobiliare.ro's RSS feed (`imobiliare-feed`)
 - **2026-11-04: added.** imobiliare.ro's `robots.txt` lists `/rss-listings.xml` among its sitemaps, and the feed answers a plain request with no bot check, while the listing pages show one. About a day of new listings nationwide, roughly 2,400 items, each with a link, a date and a title, nothing else: no price, area or rooms. On 2026-11-04 the adapter kept 66 Timișoara flats for sale from it.
 - Strategy: one plain `fetch` per run, with a User-Agent that names the app (not a browser's), no cookies, no Playwright, no retry; cheerio in XML mode. A non-200 answer, or an answer that isn't RSS (a bot-check page), fails the run.
 - Its URL in `sources.json` is the feed's. The adapter refuses any other URL, so an edited one can't point it at a listing page.
 - Kept: items whose link is `/oferta/apartament-de-vanzare-timisoara-…`, `garsoniera-…` or `penthouse-…`, ending in the listing's numeric ID (the `sourceUid`). Rentals, houses, land, offices, other cities and the towns around Timișoara (`…-de-vanzare-dumbravita-…`) are dropped.
-- Rows carry the title and the link only: price, m², €/m² and the history line stay blank. The title opens the listing in a new tab, in the owner's own browser. A row dims once it drops out of the feed, about a day later; for this source that means "no longer new", not "delisted". Its save action works as for any imobiliare link: the Saved form opens empty with the link kept when the site shows its bot check.
+- Rows carry the title and the link only: price, m², €/m² and the history line stay blank. The title opens the listing in a new tab, in the owner's own browser. A row dims once it drops out of the feed, about a day later; for this source that means "no longer new", not "delisted".
 
 ### storia.ro
 - **2026-10-16:** plain fetch answered 200 with the full page, search and listing alike. The adapter still uses Playwright; switching it to cheerio would be faster but is untested against the search page's markup.
@@ -112,24 +112,6 @@ These get filled in as adapters are built. Includes things worth remembering: th
 ### apostuestate.ro, primum.ro, districtestate.ro
 - Strategy: cheerio (assumed). Not verifiable from research environment.
 - TODO during impl: confirm with `curl -A 'Mozilla/5.0 ...' <url>` from a real workstation that listings appear in raw HTML before writing selectors.
-
-## Single listing pages (the Saved tab)
-
-Separate from the search adapters: `api/src/features/saved/details/` reads **one** listing page from **any** site into a draft. There is no per-site adapter to register. A site the extractor doesn't know still gets its title and photo from Open Graph, plus whatever its labels say.
-
-The layers, most trusted first; a field keeps the first value found:
-
-1. **storia's `__NEXT_DATA__`** (the OLX-group Next.js JSON): `ad.target` has `Price`, `Area`, `Rooms_num`, `Floor_no` (`floor_4`, `ground_floor`), `Building_floors_num`, `Build_year`; the area is the last of `ad.location.reverseGeocoding.locations`.
-2. **JSON-LD offers, the price only** (since 2026-11-04). `offers.price` in euro, from an item typed `Product`, `Offer`, `Residence`, `Apartment`, `House`, `SingleFamilyResidence`, `Accommodation` or `RealEstateListing`, also inside an array or an `@graph`; 5,000 to 5,000,000 €, a string read the Romanian way ("98.000" is 98000). The agency's own JSON-LD (`Organization`, `RealEstateAgent`) gives nothing. hitchmosher.ro puts the listing's price here. JSON-LD has no VAT mark; when a label read the same amount with "+ TVA", the mark is kept.
-3. **Label/value lines.** Every text node is one line; a short line starting with a known Romanian label takes its value from the rest of the line or the next line. Covers foxfort (`Nr. camere:` + `<span>3</span>`), apostu (`<p>Pret</p><span>102,000 EUR</span>`), primum (`<strong>Pret:</strong> 108.000€`). `nav`, `footer` and `select` are dropped first so search filters don't pass for labels. Bare `Camere` and `Etaje` only count with a colon.
-4. **Open Graph**: `og:title` (minus a trailing " - Site.ro" or listing ID), `og:image`.
-5. **Phrases** in the title and prose: "2 camere", "garsoniera", "zona Freidorf" (on one line: since 2026-11-04 the gaps are spaces or tabs, so "zona Lidia" at a line's end no longer takes the next line's "Apartament"), "etajul 3 din 3", "bloc din 1980", "imobil cu 10 etaje", "decomandat". Also a **bare price line under the title**: when no layer above gave a price, the first of the five lines after the `<h1>` that holds nothing but a euro amount ("145.000 Eur", "€ 98 500", "92.033 € + TVA"). Only that window, because a "similar listings" block lower down is full of other flats' prices.
-
-Values outside sane ranges are dropped (price under 1,000 €, year after next year + 5, a floor above the top floor drops the top floor). JSON-LD gave only the agency on the first four sites tested (2026-10-16), so it is read for the price alone.
-
-Bot checks: a page with no `og:title` whose `<title>` names a challenge, or that loads `captcha-delivery.com`, or that has under 500 characters of text, counts as blocked. Not `/cdn-cgi/challenge-platform`: Cloudflare adds that script to normal pages too.
-
-When a field comes out wrong, add the page's block to a fixture in `api/src/features/saved/details/fixtures/` (trimmed, no agent names or phones), write the failing test in `extract.test.ts`, then fix the rule.
 
 ## When a selector breaks
 
