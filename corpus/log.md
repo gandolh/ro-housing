@@ -528,3 +528,12 @@ Save on a listing became a star toggle and the Listings filters gained Starred (
 `listings.starred_at` is new, `PUT` and `DELETE /api/listings/:id/star` set it, the import never touches it, and nothing
 was copied from `saved`. Deploy: `node cli.ts ro-housing all`. See
 [briefs/done/44-a-star-on-each-listing.md](briefs/done/44-a-star-on-each-listing.md).
+
+## [2026-12-05] done | Brief 47: the theme store comes from the vendored theme library
+
+`web/vendor/theme/` holds theme 1.0.0; `theme.ts` is its store with `{ app: "ro-housing", carryOverBareKey: true }`,
+keeping `THEMES`, and `ThemeSwitch.tsx` passes `useTheme()` and `setTheme` to its `RadioGroup`. The boot script comes
+from the library's Vite plugin instead of `index.html`. Same key, same switch, light on a first visit; the e2e theme
+test passed unchanged. The copy is wicket's, as the libraries repository was not reachable; the owner re-vendors to
+confirm it. Not on brief-board: it was not reachable from this session. Deploy: `node cli.ts ro-housing deploy`. See
+[briefs/done/47-the-theme-store-comes-from-the-vendored-theme-library.md](briefs/done/47-the-theme-store-comes-from-the-vendored-theme-library.md).

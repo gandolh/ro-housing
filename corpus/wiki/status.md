@@ -18,6 +18,7 @@ Brief 27 (ward-auth 1.1.0: the password on Ward link, look-alike usernames refus
 Brief 29 (the Chromium layers shared with newspapper and gazette on a pinned base, `MALLOC_ARENA_MAX=2`) was built on 2026-11-24 and awaits a deploy (`server`); see [log.md](../log.md).
 
 Brief 32 (the colour mode kept under `ro-housing.theme`, the bare `theme` read once) was built on 2026-11-26 and awaits a deploy (`deploy`); see [log.md](../log.md).
+Brief 47 (the theme store and its boot script from the vendored theme library, theme 1.0.0) was built on 2026-12-05 and awaits a deploy (`deploy`); see [log.md](../log.md).
 
 The rethink (2026-12-02): [rethink-2026-12.md](rethink-2026-12.md) records the verdict (a read-only site refreshed from
 the owner's computer through an import), the drop list and briefs 37 to 46 (the owner chose a star over the Saved tab
