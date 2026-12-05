@@ -569,3 +569,7 @@ an error again, and the README's hero and a new Starred phone shot were taken fr
 copy of the box, owner step 1's dump included. Not on brief-board: it was not reachable from this session. Deploy:
 dump the saved flats, then `node cli.ts ro-housing all`. See
 [briefs/done/45-saved-and-fill-the-gaps-go.md](briefs/done/45-saved-and-fill-the-gaps-go.md).
+
+## [2026-12-05] done | Brief 48: Unslop ro-housing's UI text
+
+The owner approved the unslop pass on 2026-12-05, each owner call at its recommendation (all six kept). The two rows the rethink left standing are built: the sign-in gate's button says Retry, and the server's 500 text reads "The server hit an error. Try again, or check its log." with the three route tests. See [briefs/done/48-unslop-the-ui.md](briefs/done/48-unslop-the-ui.md).

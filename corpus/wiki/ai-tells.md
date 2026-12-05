@@ -1,13 +1,13 @@
 ---
-summary: What an unslop pass would change in ro-housing's UI text and look, researched 2026-12-01 (brief 36, nothing changed). The words have 39 findings (12 Change, 6 Owner, 21 Keep), with no AI vocabulary, no exclamation mark and no emoji; the commonest tell is one thing under two names. The look is clean (detector 0 hits on 63 files, with and without config; 16 judged findings, 1 Change, 0 Owner, 15 Keep). The Change rows wait in the todo for the owner's go.
-updated: 2026-12-01
+summary: What an unslop pass would change in ro-housing's UI text and look, researched 2026-12-01 (brief 36, nothing changed). The words have 39 findings (12 Change, 6 Owner, 21 Keep), with no AI vocabulary, no exclamation mark and no emoji; the commonest tell is one thing under two names. The look is clean (detector 0 hits on 63 files, with and without config; 16 judged findings, 1 Change, 0 Owner, 15 Keep). The last two Change rows were built 2026-12-05 as brief 48 (the others went with briefs 40, 42, 43 and 45), the six owner calls kept.
+updated: 2026-12-05
 ---
 
 # AI tells in ro-housing's text and look
 
 Research for [brief 36](../briefs/done/36-find-the-ai-tells-in-the-ui-text.md). Nothing outside `corpus/` changed. The 12 words
-Change findings (14 lines) and the one look Change are in [the todo](../todos/unslop-the-ui.md), which waits for the owner's
-go. Quoted strings are copied from the source as of 2026-12-01. The sign-in and API messages use straight apostrophes; only
+Change findings (14 lines) and the one look Change are in [the todo](../todos/unslop-the-ui.md). The owner approved the pass on 2026-12-05;
+[brief 48](../briefs/done/48-unslop-the-ui.md) built the two rows still standing and kept all six owner calls. Quoted strings are copied from the source as of 2026-12-01. The sign-in and API messages use straight apostrophes; only
 two lines in `ListingsTable.tsx` use curly ones.
 
 ## Summary

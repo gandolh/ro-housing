@@ -1,7 +1,7 @@
 ---
 title: Unslop ro-housing's UI text and look
 created: 2026-12-01
-status: open
+status: promoted (brief 48, [48-unslop-the-ui](../briefs/done/48-unslop-the-ui.md))
 ---
 
 The findings and the reasons are in [the wiki page](../wiki/ai-tells.md). This todo waits for the owner's go on it and on
@@ -17,7 +17,8 @@ point at. Each row below keeps its place, with where it went:
 - Gone with the Saved tab ([brief 45](../briefs/done/45-saved-and-fill-the-gaps-go.md), 2026-12-05): the two Saved
   rows, the two FillGaps rows and the two `not found` rows. The sign-in `shortlist` row was folded into it: the line
   now reads `Sign in to see the listings.`
-- Still open here: AuthGate's `Try again` and the server's 500 message in `errors.ts`.
+- Built 2026-12-05 as [brief 48](../briefs/done/48-unslop-the-ui.md): AuthGate's `Try again` and the server's 500
+  message in `errors.ts`, the last two rows; the six owner calls kept.
 
 ## The words
 

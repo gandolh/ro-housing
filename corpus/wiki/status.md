@@ -43,7 +43,7 @@ Brief 43 (2026-12-05): the Refresh button, `POST /api/refresh`, the Sources tab,
 
 Brief 45 (2026-12-05): the Saved tab, Fetch details and Fill the gaps are gone, and the app is one screen with no tab bar; the `saved` table stays in an existing database, unread. The app reads no Wicket setting. Checked on the Docker copy of the box with owner step 1's dump; needs the dump, then `node cli.ts ro-housing all`; see [log.md](../log.md).
 
-Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the Change rows wait in [todos/unslop-the-ui.md](../todos/unslop-the-ui.md) for the owner's go. Nothing was built.
+Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the rethink's briefs took most rows with their screens, and [brief 48](../briefs/done/48-unslop-the-ui.md) (2026-12-05) built the last two (the gate's Retry, the 500 text) and kept the six owner calls.
 
 ## By area
 
