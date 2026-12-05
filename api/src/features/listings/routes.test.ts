@@ -104,7 +104,7 @@ describe("GET /api/listings", () => {
     db.prepare("UPDATE listings SET first_seen = 'long ago' WHERE source_uid = 's1'").run();
     const broken = await list();
     expect(broken.statusCode).toBe(500);
-    expect(broken.json()).toEqual({ error: "Something went wrong on the server." });
+    expect(broken.json()).toEqual({ error: "The server hit an error. Try again, or check its log." });
     expect(broken.body).not.toContain("long ago");
     db.prepare("UPDATE listings SET first_seen = 1000 WHERE source_uid = 's1'").run();
   });

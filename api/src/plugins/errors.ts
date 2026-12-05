@@ -2,7 +2,7 @@ import { hasZodFastifySchemaValidationErrors, ResponseSerializationError } from 
 import type { FastifyPluginAsync } from "fastify";
 import fp from "fastify-plugin";
 
-export const INTERNAL_ERROR_MESSAGE = "Something went wrong on the server.";
+export const INTERNAL_ERROR_MESSAGE = "The server hit an error. Try again, or check its log.";
 
 function statusOf(error: unknown): number | undefined {
   if (typeof error !== "object" || error === null || !("statusCode" in error)) return undefined;

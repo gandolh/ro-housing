@@ -23,7 +23,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
               ro-housing can&apos;t be reached. Check your connection and try again.
             </p>
             <Button className="mt-3" onClick={() => void session.refresh()}>
-              Try again
+              Retry
             </Button>
           </Panel>
         </main>

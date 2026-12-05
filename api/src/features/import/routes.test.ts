@@ -352,7 +352,7 @@ describe("POST /api/import with RO_HOUSING_IMPORT_TOKEN set", () => {
     try {
       const res = await post(run("rollback", [listing("a"), listing("poison"), listing("b")]));
       expect(res.statusCode).toBe(500);
-      expect(res.json()).toEqual({ error: "Something went wrong on the server." });
+      expect(res.json()).toEqual({ error: "The server hit an error. Try again, or check its log." });
       expect(sourceOf("rollback")).toBeUndefined();
       expect(rowsOf("rollback")).toEqual([]);
       expect(historyOf("rollback")).toEqual([]);

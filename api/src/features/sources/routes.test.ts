@@ -40,7 +40,7 @@ describe("the sources routes", () => {
     db.prepare("UPDATE sources SET last_run_at = 'yesterday' WHERE id = 'storia'").run();
     const broken = await app.inject({ url: "/api/sources" });
     expect(broken.statusCode).toBe(500);
-    expect(broken.json()).toEqual({ error: "Something went wrong on the server." });
+    expect(broken.json()).toEqual({ error: "The server hit an error. Try again, or check its log." });
     expect(broken.body).not.toContain("yesterday");
     db.prepare("UPDATE sources SET last_run_at = NULL WHERE id = 'storia'").run();
   });
