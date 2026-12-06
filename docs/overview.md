@@ -6,7 +6,7 @@ A personal-use tool that aggregates apartment-for-sale listings from several Rom
 
 ## Who it's for
 
-One user: the author. Single-user, behind sign-in (a local account or "Sign in with Ward"). Runs on `localhost`, and from 2026-11-04 the repo is ready for the owner's VPS at `/ro-housing` ([owner-setup.md](owner-setup.md)); not deployed yet.
+One user: the author. Single-user, behind sign-in (a local account or "Sign in with Ward"). Runs on `localhost`, and on the owner's VPS at `/ro-housing` since 2026-11-05 ([owner-setup.md](owner-setup.md)); the work since 2026-12-02 is not deployed yet.
 
 ## Job-to-be-done
 

@@ -6,7 +6,7 @@ A house-hunting tool for one person looking to buy a flat in Timișoara. It pull
   <img src="docs/images/hero.webp" width="100%" alt="Listings: a search box, max price, rooms 1 to 4+, a Starred toggle, the source and sort selects, 11 listings and a Refresh prompt button, the line blitz.ro failed on its last run, then made-up apartments from storia, blitz, apostu, foxfort and primum in one table with rooms, m², price, €/m², age, a small line of the price over time and a star, two of them filled">
 </p>
 
-**Status:** Personal project, being moved to the owner's VPS, behind sign-in; until then it runs on your own computer. The repo has the container and the setup notes, and it is not deployed yet. Listings come in from `npm run refresh`, which runs the scrapers on the owner's computer and posts what they find to the app. imobiliare.ro's search scraper was removed on 2026-12-05: since 2026-10-16 the site has answered it with a bot check.
+**Status:** Personal project, on the owner's VPS behind sign-in since 2026-11-05; the last rollout was on 2026-11-28. Everything since the rethink of 2026-12-02 (the import, `npm run refresh`, the search, the stars and the single screen) is built on `main` but not deployed; the images show `main` on 2026-12-05. Listings come in from `npm run refresh`, which runs the scrapers on the owner's computer and posts what they find to the app. imobiliare.ro's search scraper was removed on 2026-12-05: since 2026-10-16 the site has answered it with a bot check.
 
 ## What it does
 

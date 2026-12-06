@@ -8,8 +8,8 @@ and blitz.ro's last run marked failed. No listing site is asked.
 
 | File | Shows | How to reach that state | Viewport | Taken |
 |---|---|---|---|---|
-| hero.webp | Listings, the one screen, with the search, the head band and the table | Fresh seed, open the app | 1100×804 @2x, scaled to 1600 px wide | 2026-12-05 |
-| starred-phone.webp | The Starred view on a phone: two cards with filled stars | Fresh seed, open `/ro-housing/?starred=1`; the whole page | 390×844 @3x, full page, scaled to 780 px | 2026-12-05 |
+| hero.webp | Listings, the one screen, with the search, the head band and the table | Fresh seed, open the app | 1100×804 @2x, scaled to 1600 px wide | 2026-12-05, checked 2026-12-06 |
+| starred-phone.webp | The Starred view on a phone: two cards with filled stars | Fresh seed, open `/ro-housing/?starred=1`; the whole page | 390×844 @3x, full page, scaled to 780 px | 2026-12-05, checked 2026-12-06 |
 
 ## Demo data
 

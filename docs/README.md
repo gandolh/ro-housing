@@ -8,7 +8,7 @@ Start with the [main README](../README.md). This folder holds what it links to, 
 | [getting-started.md](getting-started.md) | Local setup: prerequisites, the two dev servers, settings, first use, tests, common problems |
 | [overview.md](overview.md) | What the app does, who it's for, what is in and out of scope, the known risks |
 | [worklog.md](worklog.md) | What each session built, what broke and what's next. Read it after a pause |
-| [architecture.md](architecture.md) | Repo layout, the Refresh and the save-by-link flows, the data model, what lives where |
+| [architecture.md](architecture.md) | Repo layout, addresses and sign-in, `npm run refresh` and the import, the data model, what lives where |
 | [adapters.md](adapters.md) | The search-scraper contract, cheerio vs Playwright, per-site notes, and how a single listing page is read |
 | [design.md](design.md) | The console design system: palette, type scale, the island and its head band, the shared UI components, anti-goals |
 | [testing.md](testing.md) | The Vitest setup in both packages, what each test file covers, how to add one |
