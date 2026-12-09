@@ -5,11 +5,5 @@
     "outDir": "dist",
     "rewriteRelativeImportExtensions": true
   },
-  "exclude": [
-    "node_modules",
-    "dist",
-    "src/**/*.test.ts",
-    "src/features/saved/details/fixtures",
-    "src/testing"
-  ]
+  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/features/saved/details/fixtures", "src/testing"]
 }

@@ -3,20 +3,20 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "The harness of ro-housing: the house-style tools and the commands that run both projects. The app is api/ and web/, each with its own lockfile.",
+  "description": "The harness of ro-housing: the house-style tools and the commands that run the three projects. The app is api/ and web/, the scrapers are scraper/, each with its own lockfile.",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && npm run typecheck --prefix api && npm run typecheck --prefix web",
-    "lint": "eslint . && npm run lint --prefix api && npm run lint --prefix web",
-    "test": "npm test --prefix api && npm test --prefix web",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --prefix api && npm run typecheck --prefix scraper && npm run typecheck --prefix web",
+    "lint": "eslint . && npm run lint --prefix api && npm run lint --prefix scraper && npm run lint --prefix web",
+    "test": "npm test --prefix api && npm test --prefix scraper && npm test --prefix web",
     "format": "prettier --write .",
     "format:check": "prettier --check . --cache --cache-location node_modules/.cache/prettier-check/.prettier-cache",
     "check": "node scripts/check.mjs typecheck lint format:check check:conventions test",
-    "check:fast": "npm run check:fast --prefix api && npm run check:fast --prefix web && node scripts/check-fast.mjs",
-    "refresh": "npm run -s refresh --prefix api --",
-    "check:conventions": "npm run knip --prefix api && npm run knip --prefix web && depcruise api/src web/src --cache node_modules/.cache/dependency-cruiser && node vendor/house-style/bin/check-base-ui.mjs && node vendor/house-style/bin/check-structure.mjs",
+    "check:fast": "npm run check:fast --prefix api && npm run check:fast --prefix scraper && npm run check:fast --prefix web && node scripts/check-fast.mjs",
+    "refresh": "npm run -s refresh --prefix scraper --",
+    "check:conventions": "npm run knip --prefix api && npm run knip --prefix scraper && npm run knip --prefix web && depcruise api/src scraper/src web/src --cache node_modules/.cache/dependency-cruiser && node vendor/house-style/bin/check-base-ui.mjs && node vendor/house-style/bin/check-structure.mjs",
     "house-style:sync": "node vendor/house-style/bin/sync.mjs",
     "test:e2e": "playwright test"
   },

@@ -14,7 +14,7 @@ Replace the manual ritual of opening 6–8 tabs and comparing listings across si
 
 ## In scope (v1)
 
-- 7 site adapters: storia.ro, foxfort.ro, blitz.ro, agentie-imobiliare-timisoara.ro, apostuestate.ro, primum.ro, districtestate.ro. `api/src/scrape/sources.json` says which run, from which search URL. imobiliare.ro's search adapter (blocked since 2026-10-16) and hitchmosher.ro's (off, its URL stale) were removed on 2026-12-05 (brief 43).
+- 7 site adapters: storia.ro, foxfort.ro, blitz.ro, agentie-imobiliare-timisoara.ro, apostuestate.ro, primum.ro, districtestate.ro. `scraper/src/scrape/sources.json` says which run, from which search URL. imobiliare.ro's search adapter (blocked since 2026-10-16) and hitchmosher.ro's (off, its URL stale) were removed on 2026-12-05 (brief 43).
 - imobiliare.ro's RSS feed (2026-11-04): new Timișoara flats for sale, title and link only, read once per refresh. No listing page is fetched for it.
 - Core fields: price, rooms, m², location, source link.
 - Per-listing price history that accumulates one data point per price change.

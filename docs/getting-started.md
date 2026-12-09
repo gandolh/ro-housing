@@ -5,18 +5,18 @@ The README has the short version. This is the full one.
 ## Prerequisites
 
 - Node 24 and npm. It has been built and tested on Node 24. Older versions may work but are untried.
-- About 300 MB of disk for the Chromium build Playwright downloads on the API's first install. Only storia.ro's search scraper, and single listings whose site refuses a plain request, use it.
+- About 300 MB of disk for the Chromium build Playwright downloads when `scraper/` is installed. Only storia.ro's search scraper uses it, and only `npm run refresh` needs `scraper/`: the API and the web app run without it.
 - Nothing else: no database server and no Docker for local work. SQLite is a file. The account you sign in with is made by a script (below). Docker is only for checking the VPS container ([owner-setup.md](owner-setup.md)).
 
 ## Install and run
 
-The repo is two separate npm packages. The root `package.json` holds only the house-style tools and the check scripts, so `npm run dev` at the root fails. Run `npm ci` in the root once for the tools, then use two terminals.
+The repo is three separate npm packages: `api/`, `web/` and `scraper/` (the scrapers behind `npm run refresh`). The root `package.json` holds only the house-style tools and the check scripts, so `npm run dev` at the root fails. Run `npm ci` in the root once for the tools, then use two terminals.
 
 **Terminal 1, the API:**
 
 ```bash
 cd api
-npm install    # also runs `playwright install chromium`
+npm install
 npm run seed   # once: makes your local account; asks for a username and a password (8+ characters)
 npm run dev    # tsx watch: Fastify on http://127.0.0.1:3000, restarts when a file changes
 ```
@@ -34,7 +34,7 @@ another account is another `npm run seed`. "Sign in with Ward" shows on the logi
 `WARD_OIDC_*` settings are set, which Ward's local seed writes ([owner-setup.md](owner-setup.md),
 "Local development").
 
-When an update adds a column (the first, `price_plus_vat`, came on 2026-10-27), the API adds it to an existing `data/ro-housing.db` on its next start; there is nothing to run by hand. The accounts and sessions live in the same file, in ward-auth's own `auth_*` tables. On its first start (or the seed's) the API creates `data/ro-housing.db`, with the eight sources from the scraper registry (seven search sites and imobiliare.ro's RSS feed). It is gitignored. To start over, stop the API and delete `data/ro-housing.db*`.
+When an update adds a column (the first, `price_plus_vat`, came on 2026-10-27), the API adds it to an existing `data/ro-housing.db` on its next start; there is nothing to run by hand. The accounts and sessions live in the same file, in ward-auth's own `auth_*` tables. On its first start (or the seed's) the API creates `data/ro-housing.db`, with no sources yet: the first `npm run refresh` makes each source's row as it imports its listings. It is gitignored. To start over, stop the API and delete `data/ro-housing.db*`.
 
 ## Settings
 
@@ -69,31 +69,32 @@ Nothing runs in the background: the data is as fresh as your last `npm run refre
 through its import route. It replaced the Refresh button, which brief 43 removed. [refresh.md](refresh.md) has the
 flags, the output, the exit codes and the steps Claude Code follows when a source breaks.
 
-It reads two settings from the environment, else from `~/.config/ro-housing/env`, never from the repo's `.env`:
+It runs from `scraper/`, so install that package once: `npm ci --prefix scraper` (it downloads Chromium, about
+300 MB). It reads two settings from the environment, else from `~/.config/ro-housing/env`, never from the repo's `.env`:
 
 ```bash
 RO_HOUSING_URL=https://example.com/ro-housing-api   # the API's address; without it, http://127.0.0.1:3000
 RO_HOUSING_IMPORT_TOKEN=<the API's import token>     # the value in vps-deploy's secrets/ro-housing.env for the VPS
 ```
 
-Make the file once and `chmod 600` it. The search URLs live in `api/src/scrape/sources.json`, one per source, in run
+Make the file once and `chmod 600` it. The search URLs live in `scraper/src/scrape/sources.json`, one per source, in run
 order. To try it against the local API without touching any site, start the API
 with a made-up `RO_HOUSING_IMPORT_TOKEN` of 32 characters or more and run
-`npm run refresh -- --from api/src/scrape/fixtures/sample-run.jsonl` with `RO_HOUSING_URL=http://127.0.0.1:3000` and
+`npm run refresh -- --from scraper/src/scrape/fixtures/sample-run.jsonl` with `RO_HOUSING_URL=http://127.0.0.1:3000` and
 the same token set on the command line, so a settings file pointing at the VPS isn't used
 ([refresh.md](refresh.md), "Trying it locally").
 
 ## Tests and checks
 
-From the repo root, after `npm ci` in the root, `api/` and `web/`:
+From the repo root, after `npm ci` in the root, `api/`, `scraper/` and `web/`:
 
 ```bash
-npm run check       # typecheck, lint, format check, conventions and tests, across both packages
-npm run check:fast  # both typechecks, then ESLint on the changed files
+npm run check       # typecheck, lint, format check, conventions and tests, across the three packages
+npm run check:fast  # the three typechecks, then ESLint on the changed files
 npm run format      # Prettier writes every file it covers (Markdown stays out)
 ```
 
-Inside `api/` or `web/`, each package has its own:
+Inside `api/`, `scraper/` or `web/`, each package has its own:
 
 ```bash
 npm test            # Vitest, once

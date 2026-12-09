@@ -10,8 +10,9 @@ paths:
 - Read the environment only in `config.ts` (`n/no-process-env` is an error everywhere else, tests apart). The
   entries call `loadEnvFile()` first and import the app after it, because the database opens when its module
   loads.
-- Every fetch of a page goes through `createSession()` in `lib/fetch.ts`: it follows redirects by hand and
-  checks each hop ([docs/decisions.md](../../docs/decisions.md), "Every hop of a fetch is checked").
+- The API fetches no listing page. The scrapers and their fetch session live in `scraper/`: every fetch of a page
+  goes through `createSession()` in `scraper/src/lib/fetch.ts`, which follows redirects by hand and checks each hop
+  ([docs/decisions.md](../../docs/decisions.md), "Every hop of a fetch is checked").
 - Parameter properties and enums are out (`erasableSyntaxOnly`): declare the field, use a string union.
 - `api/vendor/` is Ward's generated library. Never edit it.
 - The structure (code-structure skill): `server.ts` alone listens and `app.ts` builds; `plugins/` holds what every route

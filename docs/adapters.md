@@ -2,7 +2,7 @@
 
 ## The contract
 
-Every site adapter exports an object matching `Adapter` in `api/src/adapters/types.ts`:
+Every site adapter exports an object matching `Adapter` in `scraper/src/adapters/types.ts`:
 
 ```ts
 {
@@ -15,7 +15,7 @@ Every site adapter exports an object matching `Adapter` in `api/src/adapters/typ
 ```
 
 `scrape` takes a search-results URL and returns one row per listing visible on that page. It reads one page; the paging
-loop is `readSearch()` in `api/src/scrape/run.ts`.
+loop is `readSearch()` in `scraper/src/scrape/run.ts`.
 
 ### Paging and `complete`
 
@@ -49,9 +49,10 @@ A `ScrapedListing` is intentionally permissive — every field except `sourceUid
 ## Where they run
 
 Since 2026-12-02 the adapters run on the owner's computer: `npm run refresh` at the repo root runs every source in
-`api/src/scrape/sources.json`, one after the other, and posts each one's listings to the app's import route
+`scraper/src/scrape/sources.json`, one after the other, and posts each one's listings to the app's import route
 ([refresh.md](refresh.md)). That file holds the search URLs. Since brief 43 (2026-12-05) nothing on the server runs
-them: the Refresh button, `POST /api/refresh` and the Sources tab are gone. Each
+them: the Refresh button, `POST /api/refresh` and the Sources tab are gone. Since brief 46 (2026-12-09) they live in
+`scraper/`, a package of its own with cheerio and Playwright, which the server's image never holds. Each
 card's text goes in as the listing's card text, from `raw.snippet`.
 
 The adapters parse the pages. Claude Code runs the command, fixes an adapter that broke and reports; a model never
@@ -123,4 +124,4 @@ page, a trimmed fixture, a failing adapter test, the fix, and `npm run refresh -
 2. Update the adapter's selectors.
 3. Update this file's per-site note only if the change is structural (different URL pattern, different strategy). Don't log every class rename.
 
-If a site went SPA, move its adapter to the Playwright strategy. If it shows a bot check (Cloudflare's challenge, a CAPTCHA), it is blocked: report it, and take it out of `api/src/scrape/sources.json` if it stays that way (decisions.md, "Blocked means blocked"). There's no obligation to keep every site working.
+If a site went SPA, move its adapter to the Playwright strategy. If it shows a bot check (Cloudflare's challenge, a CAPTCHA), it is blocked: report it, and take it out of `scraper/src/scrape/sources.json` if it stays that way (decisions.md, "Blocked means blocked"). There's no obligation to keep every site working.

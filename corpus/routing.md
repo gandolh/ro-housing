@@ -28,10 +28,10 @@ This corpus is small on purpose: `docs/` plays the wiki's part.
 | "How does the scraper for site X work?" | [docs/adapters.md](../docs/adapters.md) |
 | "Where does the work stand?" | [wiki/status.md](wiki/status.md) |
 | "Did I get every usage?" | `grep -rnw` |
-| Does a change break behaviour | `npm test` in `api/` and `web/`, see [docs/testing.md](../docs/testing.md) |
+| Does a change break behaviour | `npm test` in `api/`, `scraper/` and `web/`, see [docs/testing.md](../docs/testing.md) |
 
 ## READ / SKIP / SKILLS
 | Task type | READ | SKIP | SKILLS |
 |-----------|------|------|--------|
 | scraper | docs/adapters.md, the brief | web/ | plan-split-dispatch |
-| web UI | docs/design.md, the brief | api/src/adapters | impeccable |
+| web UI | docs/design.md, the brief | scraper/ | impeccable |

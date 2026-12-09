@@ -1,16 +1,18 @@
 # Testing
 
-Both packages use **Vitest 4**. Jest is intentionally absent — don't add it back.
+The three packages use **Vitest 4**. Jest is intentionally absent — don't add it back.
 
 ```sh
 cd api && npm test              # one-shot, exits when done
 cd api && npm run test:watch    # watch mode
 
+cd scraper && npm test
+
 cd web && npm test
 cd web && npm run test:watch
 ```
 
-Both `test` scripts run `vitest run` (single-shot, suitable for CI). `test:watch` is `vitest` (interactive).
+Each `test` script runs `vitest run` (single-shot, suitable for CI). `test:watch` is `vitest` (interactive).
 
 ## api/
 
@@ -22,19 +24,15 @@ Both `test` scripts run `vitest run` (single-shot, suitable for CI). `test:watch
 
 | File | What it exercises |
 |------|-------------------|
-| `src/lib/normalize.test.ts` | All the `normalize.ts` helpers — `parsePriceEur`, `extractPriceEur` (the adapters' price: the numbers in front, ranges, discounts, €/m², "Preț vechi", the 5,000-5,000,000 € range), `extractPrice`/`cardPrice`/`isPlusVat` (the "+ TVA" mark, on the amount it follows), `parseRooms`, `parseSqm`, `cleanText`, `slugFromUrl`. Includes regression tests for the imobiliare data-quality bugs (discount-fragment price, fractional rooms); the title-price and neighborhood helpers went with imobiliare's search adapter (brief 43). |
 | `src/app.test.ts` | The real app on an in-memory database (`RO_HOUSING_DB=:memory:`), with `inject()`: the `/ro-housing-api` prefix stripped, the health check open, every other `/api` route 401 without a session, no sign-up and no rename (404 for a signed-in session), a seeded account signing in from `PUBLIC_ORIGIN` with a `ro_housing_session` cookie on `/ro-housing-api` that reads and writes, the Host and Origin guards still in front, a wrong password refused, every route of the Saved tab, Fetch details and Fill the gaps a 404. |
 | `src/config.test.ts` | `loadConfig`: the local defaults, the container's settings, every bad variable named at once, half the Ward settings or a callback outside `/ro-housing-api` refused, the Wicket settings a stack may still pass ignored. |
 | `src/plugins/host-guard.test.ts` | The guard against DNS rebinding: the allowed hostnames, `HOST` and `PUBLIC_ORIGIN`'s host, reading the hostname out of `Host` (port dropped, IPv6 in brackets, malformed values refused), and a bare Fastify instance driven with `inject()` answering 403 to `Host: evil.example:3000` on a read and a post and to a blank `Host`, and serving `localhost`, `127.0.0.1` and `[::1]` on any port and the `HOST` address when set. One test listens on a throwaway port and sends an HTTP/1.0 request with no `Host` over a raw socket, since `inject()` always fills one in. |
 | `src/plugins/origin-guard.test.ts` | The guard that refuses other websites: the allowed-origin list, `WEB_ORIGINS` and `PUBLIC_ORIGIN`, and a bare Fastify instance driven with `inject()` (no port, no database) answering 403 to `Origin: https://evil.example` on a read, a form post and a preflight, and serving requests with no Origin or the app's own. |
-| `src/adapters/imobiliare-feed.test.ts` | The RSS feed reader on a made-up feed: keeps flats for sale in Timișoara with title and link only, drops rentals, houses, land, other towns, repeats and other hosts; refuses any URL but the feed without a request; one request naming the app; a 403 or a non-RSS answer fails the run. |
-| `src/lib/playwright.test.ts` | The shared Chromium, with `playwright` mocked: a launch that fails once is retried on the next call, calls share one browser, a disconnected browser is replaced (and a late event from an old one does not drop the new one), and `closeBrowser()` survives a failed launch; `--disable-dev-shm-usage` only when `launchArgs(true)`. The local-address filter: what it lets through, one lookup per host; with a fake context, the route handler aborting a local first request and any popup's, the DevTools session failing a redirect hop to a local address; a refused navigation reported as a local address, service workers blocked. |
-| `src/lib/fetch.test.ts` | The HTTP session against a server on loopback, reached only through a test-only `connectTo` that runs after the check: a public answer fetched with the browser headers; the vetting lookup asked on the https path too; a name that answers public to the check and `127.0.0.1` to the connection (rebinding) refused with the server never asked; redirects to a loopback IP or a private name refused after the first request only; cookies set by a redirect sent with the next hop; at most 5 redirects; another scheme refused; `HTTP 404 for <url>`; gzip, deflate (both forms) and br decoded; a gzip bomb stopped at 20 MB. The vetting lookup in both call shapes (one address, `all: true`). |
 | `src/db/migrate.test.ts` | `addMissingColumns` on in-memory databases: an old-shape one (today's `schema.sql` without the added columns) gains `price_plus_vat` (and `sources` gains `last_run_count`) and keeps its rows; a second run and a new database are no-ops. The `saved` table, no longer in `schema.sql` (brief 45): a database that has it keeps it and its rows over two boots, and a new one boots without it. `dropRetiredSources` (brief 43's `user_version` 3) on a database holding rows of imobiliare, hitchmosher, the feed and storia: the first two and their listings and price history go, the others stay, and a second run deletes nothing. Never opens `data/`. |
-| `src/lib/url.test.ts` | URL normalization (tracking params, hash, trailing slash), site names, the local-address guard, IPv6 forms that carry an IPv4 address (mapped, NAT64, IPv4-compatible) and 6to4. |
 | `src/features/sources/routes.test.ts`, `listings/routes.test.ts`, `health/routes.test.ts` | The same for the other routes: reply keys, sort and order, no `PUT` on a source, a stray column dropped, a bad stored value answering the fixed 500. |
 | `src/plugins/errors.test.ts` | The error handler: a thrown message never in the reply, Fastify's own 4xx kept with its status in `{ error }`, a schema failure answering 400 with the first issue's message, a reply that breaks its schema answering the fixed 500. |
 | `src/config.test.ts` (also) | `databasePath()`, `loadSeedConfig()`, and `loadEnvFile()` finding the repo root from where the module sits. |
+| `src/db/defaults.test.ts` | A fresh database has no source rows (an import makes each one; nothing has seeded them since brief 46) and is at `user_version` 3. The route and store tests insert the source rows they use. |
 
 **Reply keys.** The web's types in `web/src/api.ts` are hand-written, so a response schema and its web type can drift. Each route test lists the keys the web has always been sent, in order (`Object.keys(reply)`), taken from the replies the API sent before the server moved to schemas, so a field added to a schema, dropped from it, or reordered fails a test.
 
@@ -44,6 +42,23 @@ Both `test` scripts run `vitest run` (single-shot, suitable for CI). `test:watch
 - `globals: false` — always `import { describe, expect, it } from 'vitest'`.
 - Test a feature alone with `testApp()` (`src/testing/test-app.ts`: a bare Fastify with the zod compilers and the error handler) and `inject()`, never a listening server. Each route has a test for its success (with the reply's keys) and for input that fails its schema.
 - When you find a bug, write a failing test first. If you can't fix the bug yet, mark the test `it.fails(...)` so the suite stays green and the test will flip to passing once the bug is gone.
+
+## scraper/
+
+- Runtime: `environment: 'node'`, as `api/`. Config: [scraper/vitest.config.ts](../scraper/vitest.config.ts). Globs: `src/**/*.test.ts`.
+- `src/scrape/run.test.ts` imports the API's `buildApp`, `loadConfig` and database from `api/src/` and runs `npm run refresh` against the real import route on an in-memory database, so the two sides can't drift. It needs `api/`'s packages installed too.
+
+**What's covered today**
+
+| File | What it exercises |
+|------|-------------------|
+| `src/scrape/run.test.ts` | `npm run refresh` with a fake registry against the API's real import route: one request per source, a scrape that throws posted as `ok: false`, the summary lines and the exit codes (0, 1, 2, 3 and Ctrl+C), a second run reporting 0 new and a changed price, `--dry-run` posting nothing, `--from` scraping nothing, the sample run imported then 0 new, a 400 printed as REFUSED, a refused token or an unreachable server stopping the run; `sources.json` naming registered adapters; paging (complete when a page adds nothing new, the page cap, the RSS feed whole). |
+| `src/config.test.ts` | `loadRefreshConfig`: the environment over the settings file over the default, one key at a time; the file under `HOME`, never the repo's `.env`; `process.env` left alone; a bad address or a short token named without echoing the token; an unreadable file. `invocationDir()`. |
+| `src/lib/normalize.test.ts` | All the `normalize.ts` helpers — `parsePriceEur`, `extractPriceEur` (the adapters' price: the numbers in front, ranges, discounts, €/m², "Preț vechi", the 5,000-5,000,000 € range), `extractPrice`/`cardPrice`/`isPlusVat` (the "+ TVA" mark, on the amount it follows), `parseRooms`, `parseSqm`, `cleanText`, `slugFromUrl`. Includes regression tests for the imobiliare data-quality bugs (discount-fragment price, fractional rooms); the title-price and neighborhood helpers went with imobiliare's search adapter (brief 43). |
+| `src/adapters/imobiliare-feed.test.ts` | The RSS feed reader on a made-up feed: keeps flats for sale in Timișoara with title and link only, drops rentals, houses, land, other towns, repeats and other hosts; refuses any URL but the feed without a request; one request naming the app; a 403 or a non-RSS answer fails the run. |
+| `src/lib/playwright.test.ts` | The shared Chromium, with `playwright` mocked: a launch that fails once is retried on the next call, calls share one browser, a disconnected browser is replaced (and a late event from an old one does not drop the new one), and `closeBrowser()` survives a failed launch; `--disable-dev-shm-usage` only when `launchArgs(true)`. The local-address filter: what it lets through, one lookup per host; with a fake context, the route handler aborting a local first request and any popup's, the DevTools session failing a redirect hop to a local address; a refused navigation reported as a local address, service workers blocked. |
+| `src/lib/fetch.test.ts` | The HTTP session against a server on loopback, reached only through a test-only `connectTo` that runs after the check: a public answer fetched with the browser headers; the vetting lookup asked on the https path too; a name that answers public to the check and `127.0.0.1` to the connection (rebinding) refused with the server never asked; redirects to a loopback IP or a private name refused after the first request only; cookies set by a redirect sent with the next hop; at most 5 redirects; another scheme refused; `HTTP 404 for <url>`; gzip, deflate (both forms) and br decoded; a gzip bomb stopped at 20 MB. The vetting lookup in both call shapes (one address, `all: true`). |
+| `src/lib/url.test.ts` | URL normalization (tracking params, hash, trailing slash), site names, the local-address guard, IPv6 forms that carry an IPv4 address (mapped, NAT64, IPv4-compatible) and 6to4. |
 
 ## web/
 

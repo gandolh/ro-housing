@@ -6,7 +6,8 @@
 ro-housing/
   api/             Fastify backend. /api/sources, /api/listings, /api/import,
                    /api/health, and sign-in under /auth. vendor/ward/ holds the ward-auth library.
-                   src/scrape/ is `npm run refresh`, which runs on the owner's computer and never ships.
+  scraper/         `npm run refresh`: the adapters, cheerio and Playwright's Chromium. It runs on the
+                   owner's computer and never ships.
   web/             React + Vite frontend at /ro-housing/. Talks to the API at /ro-housing-api.
   infrastructure/  The container for the VPS: Dockerfile and docker-compose.yml.
   data/            SQLite file (ro-housing.db) lives here. Gitignored.
@@ -40,12 +41,12 @@ answered 401 makes it ask again. `/ro-housing/login` and `/ro-housing/account` a
 account one opens a dialog over the app, so the search on screen survives). Since brief 45 (2026-12-05) the app is one
 screen, Listings, with no tabs.
 
-Two independent npm packages, each with its own lockfile. No workspaces — `npm install` and `npm run dev` happen separately in each. Intentional: keeps the moving parts minimal for a personal project. The repo root has a `package.json` too, but it only holds the house-style tools and the scripts that run both packages (`npm run check`); it is not a workspace root and nothing is built from it.
+Three independent npm packages, each with its own lockfile: `api/`, `web/` and, since brief 46 (2026-12-09), `scraper/`. No workspaces — `npm install` and `npm run dev` happen separately in each. Intentional: keeps the moving parts minimal for a personal project, and keeps cheerio, Playwright and Chromium out of the server's package and image. The repo root has a `package.json` too, but it only holds the house-style tools and the scripts that run the three packages (`npm run check`); it is not a workspace root and nothing is built from it.
 
 ## Refreshing from the owner's computer
 
 The only way listings come in since brief 43 (2026-12-05), which removed the server's Refresh button,
-`POST /api/refresh` and the Sources tab. `npm run refresh` at the repo root runs `api/src/scrape/refresh.ts` with tsx ([refresh.md](refresh.md) has the
+`POST /api/refresh` and the Sources tab. `npm run refresh` at the repo root runs `scraper/src/scrape/refresh.ts` with tsx ([refresh.md](refresh.md) has the
 flags, the output and the runbook Claude Code follows).
 
 ```
@@ -53,7 +54,7 @@ loadRefreshConfig(): RO_HOUSING_URL and RO_HOUSING_IMPORT_TOKEN from the environ
    else ~/.config/ro-housing/env, else http://127.0.0.1:3000 and no token (never the repo's .env)
         │
         ▼
-api/src/scrape/sources.json: [{ id, url }] in run order, each id checked against adapters/index.ts
+scraper/src/scrape/sources.json: [{ id, url }] in run order, each id checked against adapters/index.ts
         │
         ▼
 For each source, one after the other (run.ts):
@@ -67,7 +68,8 @@ The total, "5 ok, 1 empty, 1 failed."; exit 0, or 1 when a source failed, came b
 ```
 
 `--dry-run` prints each run as a JSON line instead of posting it, and `--from <file>` posts such a file without
-scraping. `api/tsconfig.build.json` leaves `src/scrape` out, so the image never holds the command.
+scraping. The command is its own package, `scraper/`, which the image never copies (brief 46, 2026-12-09); until then
+it sat in `api/src/scrape/`, left out of the build.
 
 ## The import
 
@@ -119,7 +121,7 @@ the empty fields. The star on Listings (brief 44) replaced the shortlist; the co
 
 Three tables, plus the sign-in tables. See `api/src/db/schema.sql` for the canonical version.
 
-- **sources** — one row per adapter we've implemented. Seeded at boot from the adapter registry, and made by an import for a source it doesn't know. The `search_url` and `enabled` columns are left from the Sources tab, unread since brief 43 (no migration drops a column). Then the last-run audit fields: when, whether it worked, and (since 2026-11-04) `last_run_count`, how many listings a run that worked returned.
+- **sources** — one row per source an import has named: the import makes the row for a source it doesn't know. Until brief 46 (2026-12-09) the rows were also seeded at boot from the adapter registry; a new database now has none until its first import. The `search_url` and `enabled` columns are left from the Sources tab, unread since brief 43 (no migration drops a column). Then the last-run audit fields: when, whether it worked, and (since 2026-11-04) `last_run_count`, how many listings a run that worked returned.
 - **listings** — one row per (source_id, source_uid) pair. `source_uid` is whatever stable identifier we can extract from the source URL (numeric id, slug). `first_seen` and `last_seen` are unix-ms timestamps; `last_seen` only updates on a successful re-scrape. Since 2026-12-02 two more columns: `gone_at`, set when a complete import no longer saw the listing and cleared when it is seen again (nothing is deleted), and `card_text`, the card's text for the search, which the import sends as `text` (`npm run refresh` takes it from the adapter's snippet); a one-off backfill under `user_version` 2 filled it from `raw_json`'s `snippet`. Under `user_version` 3 (2026-12-05) a one-off change deleted the `imobiliare` and `hitchmosher` sources and their listings, whose price history went with them; the feed's rows (`imobiliare-feed`) stayed. Also `starred_at` (2026-12-02), when the owner starred it; the import never touches it, and a starred listing stays visible under the Starred filter after it is gone.
 - **price_history** — append-only. Since 2026-12-02 one row per price change: a new listing, or a price that differs from the listing's latest row (it was one row per Refresh). Primary key is (listing, observed_at), so a second row in the same millisecond is a no-op.
 
@@ -133,7 +135,7 @@ Listings whose `last_seen` is older than the most recent refresh of their source
 
 ## Adapter strategy split
 
-Two strategies live in `api/src/adapters/`:
+Two strategies live in `scraper/src/adapters/`:
 
 - **cheerio path** — a plain HTTP session with a browser UA + cookie persistence (`lib/fetch.ts`), then parse with cheerio. Used by 6 of the 7 search adapters. The session follows redirects by hand and checks every hop.
 - **Feed path** — `imobiliare-feed` reads imobiliare.ro's RSS feed with one plain `fetch` that names the app, parsed by cheerio in XML mode; title and link only.
@@ -147,17 +149,20 @@ Each of these is a category of complexity the user explicitly opted out of in sc
 
 ## What lives where
 
-- `api/src/server.ts` — the process: loads `.env` (`loadEnvFile()` in `config.ts`), imports the app after it, reads the settings, builds the app, listens, and closes with `close-with-grace` (the app, then the browser, which nothing on the server launches since brief 45; brief 46 takes it out). In development tsx runs it as TypeScript; `npm run build` compiles `src/` to `api/dist/` with `tsc -p tsconfig.build.json` (tests, `testing/`, `scrape/` and fixtures left out, `db/schema.sql` copied), and the container runs `node dist/server.js`. Only this file listens.
-- `api/src/config.ts` — the one reader of the environment: `loadConfig()` names every bad variable, and `databasePath()`, `loadSeedConfig()` and `loadEnvFile()` sit beside it, with `loadRefreshConfig()` and `invocationDir()` for `npm run refresh`.
+- `api/src/server.ts` — the process: loads `.env` (`loadEnvFile()` in `config.ts`), imports the app after it, reads the settings, builds the app, listens, and closes the app with `close-with-grace`. In development tsx runs it as TypeScript; `npm run build` compiles `src/` to `api/dist/` with `tsc -p tsconfig.build.json` (tests, `testing/` and fixtures left out, `db/schema.sql` copied), and the container runs `node dist/server.js`. Only this file listens.
+- `api/src/config.ts` — the one reader of the environment: `loadConfig()` names every bad variable, and `databasePath()`, `loadSeedConfig()` and `loadEnvFile()` sit beside it.
 - `api/src/app.ts` — `buildApp(config, { server })`: the zod compilers, the plugins in order (errors, Host, Origin, sign-in), then the features. It never listens.
 - `api/src/plugins/` — what every route inherits, each in `fastify-plugin`: `errors.ts` (the one error handler, `{ error: string }`), `host-guard.ts` (DNS rebinding) and `origin-guard.ts` (other websites; there is no CORS), `auth.ts` (the vendored ward-auth plugin) and `accounts.ts` (the accounts on the app's database, which `seed.ts` also uses).
 - `api/src/seed.ts` — the script that makes a local account.
 - `api/src/features/<name>/` — one folder per part of the API, used through its `index.ts`: `health`, `sources` (`GET` only), `listings`, `import` (the token-guarded way in, with `clean.ts` for the per-listing checks). Each holds `routes.ts` (thin handlers with their zod schemas), `schema.ts` (the request and response schemas), `store.ts` (the SQL) and the tests.
 - `api/vendor/ward/`, `web/vendor/ward/` — the vendored ward-auth library (a generated copy; upgrade it with the wzd_auth repo's vendoring script, never by hand).
 - `api/src/db/` — schema, connection (opened when the module loads), `migrate.ts` (columns added after the first release). No ORM.
-- `api/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`, then a line in `scrape/sources.json`. Not a feature: `db/` seeds the sources from its registry, and `npm run refresh` runs it.
-- `api/src/scrape/` — `npm run refresh`: `refresh.ts` (the entry: arguments, Ctrl+C, closing the browser), `run.ts` (the loop, `--source`, `--dry-run`, `--from`, the summary and the exit code), `post.ts` (the import request), `sources.json` (the search URLs) and `fixtures/sample-run.jsonl` (a made-up `--dry-run` file). It imports the adapters and `config.ts`, never `db/` or a feature, so a run creates no database.
-- `api/src/lib/` — shared infrastructure that imports no Fastify: `fetch.ts` (cookie-aware HTTP over `node:http`/`node:https`: redirects followed by hand, every hop checked, a lookup that connects only to public addresses), `url.ts` (normalize, site name, local-address guard), `playwright.ts` (browser singleton, and the filter that keeps Chromium off local addresses), `normalize.ts` (Romanian price/rooms/m² parsers), `api-prefix.ts`, `error-body.ts`. `fetch.ts`, `url.ts`, `playwright.ts` and `normalize.ts` serve the adapters, so `npm run refresh`; brief 46 moves them out of the server.
+- `api/src/lib/` — helpers that import no Fastify: `api-prefix.ts`, `error-body.ts`, `fold.ts` (the search's accent folding).
+- `scraper/` — its own npm package (cheerio, Playwright, zod, tsx), never in the image. `npm ci --prefix scraper` downloads Chromium for it.
+- `scraper/src/adapters/` — one file per site, all exporting the same `Adapter` interface from `types.ts`. New site = new file + register in `index.ts`, then a line in `scrape/sources.json`.
+- `scraper/src/scrape/` — `npm run refresh`: `refresh.ts` (the entry: arguments, Ctrl+C, closing the browser), `run.ts` (the loop, `--source`, `--dry-run`, `--from`, the summary and the exit code), `post.ts` (the import request), `sources.json` (the search URLs) and `fixtures/sample-run.jsonl` (a made-up `--dry-run` file). It never opens a database. Its test runs against the API's real import route, imported from `api/src/` (so it needs `api/`'s packages installed).
+- `scraper/src/config.ts` — the scraper's one reader of the environment: `loadRefreshConfig()` and `invocationDir()`.
+- `scraper/src/lib/` — `fetch.ts` (cookie-aware HTTP over `node:http`/`node:https`: redirects followed by hand, every hop checked, a lookup that connects only to public addresses), `url.ts` (normalize, site name, local-address guard), `playwright.ts` (browser singleton, and the filter that keeps Chromium off local addresses), `normalize.ts` (Romanian price/rooms/m² parsers).
 - `api/src/testing/test-app.ts` — a bare Fastify with the compilers and the error handler, for testing a feature alone.
 - `web/src/pages/` — `ListingsPage`, the one screen: the search, the head band and the table.
 - `web/src/lib/` — `format.ts` (price, m² and €/m² formatting), `search.ts` (the search and its address), `refreshPrompt.ts`, `useLayout.ts` (table or cards), `cn.ts`.

@@ -51,9 +51,10 @@ vps-deploy's `secrets/ro-housing.env`. Since brief 45 (2026-12-05) the app reads
 route; a value under 32 characters stops the start. That token is ro-housing's only one for a client
 other than the browser, and it opens `POST /api/import` alone. The image sets the rest itself, and the
 compose file's `environment:` pins them so an `.env` can't move them: `HOST=0.0.0.0`,
-`PORT=8809`, `RO_HOUSING_DB=/data/ro-housing.db`, 
-`CHROMIUM_DISABLE_DEV_SHM=1`, `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`. `WEB_ORIGINS` stays
-unset: `PUBLIC_ORIGIN` is always allowed.
+`PORT=8809`, `RO_HOUSING_DB=/data/ro-housing.db`; the image also sets `MALLOC_ARENA_MAX=2`. Since brief 46
+(2026-12-09) the image holds no Chromium, so `CHROMIUM_DISABLE_DEV_SHM` and `PLAYWRIGHT_BROWSERS_PATH` are gone, and a
+`CHROMIUM_DISABLE_DEV_SHM` a stack still passes is ignored. `WEB_ORIGINS` stays unset: `PUBLIC_ORIGIN` is always
+allowed.
 
 ### Caps
 
@@ -72,14 +73,14 @@ RSS feed:
 A real site's page runs its scripts and loads images, so expect more; the Firecrawl research saw a
 Playwright service peak at 385 MiB on one listing page. Hence 1 GiB for the container: roughly the
 API, a busy Chromium and headroom, leaving the box about 1 GiB. `cpus: 1.0` leaves the other vCPU
-to the rest of the box; a Refresh only runs slower. Nothing on the server opens Chromium since briefs 43 and 45 (`npm run refresh` scrapes on the owner's
-computer); brief 46 takes it out of the image.
+to the rest of the box; a Refresh only runs slower. Nothing on the server opens Chromium since briefs 43 and 45
+(`npm run refresh` scrapes on the owner's computer), and since brief 46 (2026-12-09) the image holds none: the cap now
+covers the API alone, and the Chromium figures above are history. The cap stays at 1 GiB for now; `docker stats` on
+the box after the deploy gives the figure to size it by.
 
-When the cap is hit, the kernel kills the biggest process in the container. If that is a Chromium
-process, the scrape in progress fails (that source shows FAIL), the API notices the browser has
-gone and launches a fresh one on the next call (`lib/playwright.ts`). If it is the API itself, the
-container restarts (`restart: unless-stopped`); the Refresh in progress is lost and SQLite keeps
-what was committed. `init: true` reaps Chromium's child processes when one dies.
+When the cap is hit, the kernel kills the biggest process in the container, the API: the container restarts
+(`restart: unless-stopped`), an import in progress is lost (the command on the owner's computer reports the server
+unreachable and exits 3), and SQLite keeps what was committed.
 
 ## 1. Register ro-housing in production Ward
 

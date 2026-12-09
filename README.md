@@ -30,7 +30,7 @@ The screens show made-up listings from [demo-seed.mjs](docs/images/demo-seed.mjs
 
 ## How it works
 
-Two npm packages. `api/` is a Fastify server on SQLite. `npm run refresh`, on the owner's computer, runs one scraper per site in turn (cheerio on plain HTML, or a headless Chromium driven by Playwright when a site needs a real browser) and posts each site's listings to the API's import route. `web/` is a React app built with Vite, Tailwind and Base UI, served at `/ro-housing/`; it reaches the API at `/ro-housing-api`, through Vite's proxy in development and Caddy on the VPS. Sign-in comes from ward-auth, a small library vendored into `api/vendor/ward` and `web/vendor/ward`. On the VPS the API runs in one container with Playwright's Chromium, capped at one CPU and 1 GiB of memory.
+Three npm packages. `api/` is a Fastify server on SQLite. `scraper/` is `npm run refresh`: on the owner's computer it runs one scraper per site in turn (cheerio on plain HTML, or a headless Chromium driven by Playwright when a site needs a real browser) and posts each site's listings to the API's import route. `web/` is a React app built with Vite, Tailwind and Base UI, served at `/ro-housing/`; it reaches the API at `/ro-housing-api`, through Vite's proxy in development and Caddy on the VPS. Sign-in comes from ward-auth, a small library vendored into `api/vendor/ward` and `web/vendor/ward`. On the VPS the API runs in one container, capped at one CPU and 1 GiB of memory; Chromium stays on the owner's computer, in `scraper/`.
 
 ```mermaid
 flowchart LR
@@ -47,18 +47,19 @@ More in [docs/architecture.md](docs/architecture.md), and how each scraper reads
 Requires Node 24 and npm. Make your account once, then use two terminals:
 
 ```bash
-cd api && npm install && npm run seed   # asks for a username and password. The install also downloads Chromium
+cd api && npm install && npm run seed   # asks for a username and password
 cd api && npm run dev                   # API on http://127.0.0.1:3000
 cd web && npm install && npm run dev    # web app on http://127.0.0.1:5173/ro-housing/
 ```
 
-Open <http://127.0.0.1:5173/ro-housing/> and sign in. To fill **Listings**, run `npm run refresh` from the repo root against the local API ([docs/getting-started.md](docs/getting-started.md#refreshing) has the two settings). The API creates its database, `data/ro-housing.db`, on the first start. Settings, tests and known problems: [docs/getting-started.md](docs/getting-started.md).
+Open <http://127.0.0.1:5173/ro-housing/> and sign in. To fill **Listings**, run `npm ci --prefix scraper` once (it downloads Chromium), then `npm run refresh` from the repo root against the local API ([docs/getting-started.md](docs/getting-started.md#refreshing) has the two settings). The API creates its database, `data/ro-housing.db`, on the first start. Settings, tests and known problems: [docs/getting-started.md](docs/getting-started.md).
 
 ## Project layout
 
 | Path | What lives there |
 |---|---|
-| `api/` | Fastify server: the database, sign-in, the seven search scrapers and the RSS feed reader, the routes, the seed script |
+| `api/` | Fastify server: the database, sign-in, the routes, the seed script |
+| `scraper/` | `npm run refresh`: the seven search scrapers and the RSS feed reader, run on the owner's computer, never in the image |
 | `web/` | React app: Listings, its one screen, and the shared UI components |
 | `data/` | The SQLite file, created on first start, not in git |
 | `infrastructure/` | The container: `Dockerfile` and `docker-compose.yml` for the VPS |

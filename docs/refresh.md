@@ -1,7 +1,8 @@
 # Refreshing the listings
 
 `npm run refresh` runs the scrapers on the owner's computer and posts what each source found to the app's import
-route, `POST /api/import`. Run it from the repo root. The adapters in `api/src/adapters/` read each page with fixed
+route, `POST /api/import`. Run it from the repo root, after `npm ci --prefix scraper` once (it downloads Chromium). The
+adapters in `scraper/src/adapters/` read each page with fixed
 rules and turn it into listings. Claude Code only runs the command, repairs an adapter that broke, and reports. **A
 model never reads a page to make listings.** In the 2026-11-04 research a model invented a flat on a CAPTCHA page, and
 storia.ro's `robots.txt` says `Content-Signal: search=yes, ai-input=no`. The design record is
@@ -35,7 +36,7 @@ local API's settings, and a secret for the live server shouldn't sit in a repo f
 ## The command
 
 ```bash
-npm run refresh                                # every source in api/src/scrape/sources.json, imported as it goes
+npm run refresh                                # every source in scraper/src/scrape/sources.json, imported as it goes
 npm run refresh -- --source storia             # one source, for a rerun after a fix
 npm run -s refresh -- --dry-run > run.jsonl    # scrape and save each source's run; import nothing
 npm run refresh -- --from run.jsonl            # import a saved run; scrape nothing
@@ -71,13 +72,13 @@ wait 30.
 
 ## The search URLs
 
-`api/src/scrape/sources.json` lists the sources in run order, each with its adapter's id and a search-results URL:
+`scraper/src/scrape/sources.json` lists the sources in run order, each with its adapter's id and a search-results URL:
 
 ```json
 [{ "id": "storia", "url": "https://www.storia.ro/ro/rezultate/vanzare/apartament/timis/timisoara" }]
 ```
 
-They are public search pages, so the file is committed. An id must be in the registry (`api/src/adapters/index.ts`),
+They are public search pages, so the file is committed. An id must be in the registry (`scraper/src/adapters/index.ts`),
 and each id appears once. imobiliare.ro comes in through its RSS feed only: its search adapter and hitchmosher's were
 removed by brief 43 (the first showed a bot check, the second had a stale URL).
 
@@ -99,7 +100,7 @@ Claude Code follows these steps when the owner pastes the Refresh prompt into a 
    into a `--from` file by hand.
 6. Report each source's line, the new count and the results link the prompt gave. When the search in the prompt asks
    for something a source's URL leaves out, such as more rooms or a higher price, say so and propose the change to
-   `api/src/scrape/sources.json`. Make it only when the owner says yes.
+   `scraper/src/scrape/sources.json`. Make it only when the owner says yes.
 7. One run per ask: no loop, no schedule, no higher page cap.
 
 When the command exits 3, the settings or the server are the problem, not a site. Report the message it printed. A 401
@@ -114,7 +115,7 @@ of 32 characters or more, then import a saved run into it:
 cd api && RO_HOUSING_IMPORT_TOKEN=<a made-up value> npm run dev
 # in another terminal, from the repo root
 RO_HOUSING_URL=http://127.0.0.1:3000 RO_HOUSING_IMPORT_TOKEN=<the same value> \
-  npm run refresh -- --from api/src/scrape/fixtures/sample-run.jsonl
+  npm run refresh -- --from scraper/src/scrape/fixtures/sample-run.jsonl
 ```
 
 `sample-run.jsonl` holds made-up listings from three sources, in the shape `--dry-run` writes. A second run reports

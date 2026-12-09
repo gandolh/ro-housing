@@ -311,7 +311,8 @@ database the owner refreshes), what goes and the order of the briefs, is
 Brief 43 (2026-12-05). `npm run refresh` on the owner's computer is the only way listings come in: the Listings tab's
 Refresh button, `POST /api/refresh` and its per-source result strip went, so the 2026-11-04 "Refresh stays
 button-only" on the VPS no longer holds. The Sources tab and `PUT /api/sources/:id` went with it: the search URLs live
-in `api/src/scrape/sources.json`, and the tick boxes meant nothing once the server stopped scraping. `GET /api/sources`
+in `scraper/src/scrape/sources.json` (in `api/src/scrape/` until brief 46), and the tick boxes meant nothing once the
+server stopped scraping. `GET /api/sources`
 stays for the source select, the failed line and the Refresh prompt, without `searchUrl` and `enabled`; those read only
 the sources that have run (`lastRunAt` set). The two columns stay in the table, unread: there is no migration
 framework, and dropping a column buys nothing. The approved Sources layout in [design.md](design.md) retires.
@@ -340,6 +341,33 @@ link", "A model only on request, through Wicket", the fill prompt's fence and "P
 
 `lib/fetch.ts`, `lib/url.ts`, `lib/normalize.ts` and `lib/playwright.ts` stay for the adapters until brief 46 moves
 them; `normalizeListingUrl()` and `siteOf()` in `lib/url.ts` now have only their tests as callers; brief 46 can drop them when it moves the file.
+
+### The scrapers are their own package, and Chromium left the image
+
+Brief 46 (2026-12-09). The owner's answer "Star instead (Recommended)" included letting Chromium leave the server
+image. Once brief 45 took Fetch details away, nothing on the server scraped, so the adapters, `npm run refresh` and the
+four libraries they use (`fetch.ts`, `url.ts`, `normalize.ts`, `playwright.ts`), with their tests, moved with `git mv`
+into a third npm package, `scraper/`. It has its own lockfile (cheerio, Playwright, zod and tsx at the versions `api/`
+pinned) and writes the house tsconfig flags out as `api/` does. The one difference is that it leaves `rootDir` out: the
+scraper never emits, and its run test reaches into `api/src/`.
+
+The API lost cheerio, Playwright, the postinstall that downloaded Chromium, the browser calls in `server.ts` and
+`CHROMIUM_DISABLE_DEV_SHM`. The image's prod stage lost the Chromium install, its launch check,
+`PLAYWRIGHT_BROWSERS_PATH` and `CHROMIUM_DISABLE_DEV_SHM`. It keeps the pinned base and `MALLOC_ARENA_MAX=2`, and the
+box keeps the Chromium layers for newspapper and gazette.
+
+- **The run test keeps the real import route.** `scraper/src/scrape/run.test.ts` imports the API's `buildApp`,
+  `loadConfig` and database from `api/src/`, as it did inside `api/`. The scraper keeps its own copy of the import
+  route's address and body, and this test stops that copy drifting from the server's. The price is that the scraper's
+  tests need `api/`'s packages installed, which `npm run check` needs anyway.
+- **No source is seeded at boot.** Since brief 37 an import makes a source's row, so `db/index.ts` stopped seeding
+  sources from the adapter registry (which left `api/`). `DEFAULT_ENABLED` and the `user_version` 1 block went with
+  it. A new database has no sources until its first import; an existing one keeps its rows. The tests that used the
+  seeded rows insert their own, and so does the demo seed.
+- **The checks cover it without a root.** `scripts/conventions.json` leaves `scraper/` out of its lists: it is not a
+  server root (that must have an `app.ts`) and not a web root. `npm run check` runs its typecheck, lint, knip,
+  dependency-cruiser pass and tests, and Prettier covers it from the repo root.
+- `normalizeListingUrl()` and `siteOf()` moved with `url.ts`. Their only callers are still their tests.
 
 ### The Report button is dropped
 
