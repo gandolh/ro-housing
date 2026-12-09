@@ -10,7 +10,6 @@
     "dist",
     "src/**/*.test.ts",
     "src/features/saved/details/fixtures",
-    "src/testing",
-    "src/scrape"
+    "src/testing"
   ]
 }
