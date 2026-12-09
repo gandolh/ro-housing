@@ -60,3 +60,16 @@ All settled, none open. They are the controller's calls on 2026-12-09.
 
 - `node cli.ts ro-housing server` from vps-deploy: the web and the compose file both changed. Brief 46's server deploy
   is still pending, so they go out together.
+
+## Outcome (2026-12-09)
+
+Built as briefed. Before the change, on a scratch database seeded with the new rows, the card was 372 wide at 360 and the
+table's tightest gap was 2.8 px at 1024; after, the two checks pass at every size (the tightest gap is 16 px). The
+longest display name wraps onto three lines in its 120 px column at 1024 and sits on fewer lines at 1280. The new
+`ListingsTable.test.tsx` fails on the old code and passes now.
+
+**Ticket:** ro-housing-49, moved to Ready for deploy.
+**Commits:** `7a07fc1` (promotion) and `ece4b9b` (code), plus this closeout.
+**Checks run:** `npm run check` (exit 0); the two e2e checks on the scratch database; `bash corpus/lint.sh`.
+**Checks skipped:** the image build and the deploy.
+**Owner steps:** `node cli.ts ro-housing server` from vps-deploy, with brief 46's pending deploy.

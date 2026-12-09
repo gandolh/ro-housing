@@ -585,3 +585,11 @@ The image's prod stage dropped Chromium, its launch check and both Chromium sett
 scratch dev API from the root. The image was not built here. Deploy: `npm ci --prefix scraper` in the checkout, then
 `node cli.ts ro-housing server`, then vps-deploy 54. See
 [briefs/done/46-the-scrapers-leave-the-server-image.md](briefs/done/46-the-scrapers-leave-the-server-image.md).
+
+## [2026-12-09] done | Brief 49: long values stay inside the listings, and the container drops its Chromium-sized caps
+
+The phone card's price row wraps, so "125.000 €" over "1.838 €/m²" no longer scrolls the page at 360. The table's Source
+badge shows the source's display name (the id in its title) in a wider column and wraps instead of running into the
+Rooms cell. The demo seed holds rows of those shapes, and both e2e checks were seen failing on them, then passing. The
+compose file lost `mem_limit`, `memswap_limit` and `pids_limit`. Deploy: `node cli.ts ro-housing server`. See
+[briefs/done/49-long-values-stay-inside-the-listings.md](briefs/done/49-long-values-stay-inside-the-listings.md).

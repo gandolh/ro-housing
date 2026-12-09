@@ -43,6 +43,7 @@ Brief 43 (2026-12-05): the Refresh button, `POST /api/refresh`, the Sources tab,
 
 Brief 45 (2026-12-05): the Saved tab, Fetch details and Fill the gaps are gone, and the app is one screen with no tab bar; the `saved` table stays in an existing database, unread. The app reads no Wicket setting. Checked on the Docker copy of the box with owner step 1's dump; needs the dump, then `node cli.ts ro-housing all`; see [log.md](../log.md).
 
+Brief 49 (2026-12-09): the card wraps its price row, the Source badge shows the display name, the compose file has no memory or task caps; see [log.md](../log.md).
 Brief 46 (2026-12-09): the scrapers and `npm run refresh` are a third npm project, `scraper/`, and the server image holds no Chromium; the API no longer seeds sources at boot (an import makes each row). Needs `npm ci --prefix scraper` in the checkout, then `node cli.ts ro-housing server`, then vps-deploy 54; see [log.md](../log.md).
 
 Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop pass would change in the UI text and look; the rethink's briefs took most rows with their screens, and [brief 48](../briefs/done/48-unslop-the-ui.md) (2026-12-05) built the last two (the gate's Retry, the 500 text) and kept the six owner calls.
@@ -51,7 +52,7 @@ Brief 36 (research, 2026-12-01): [ai-tells.md](ai-tells.md) lists what an unslop
 
 - **On the VPS: ready, not deployed** (2026-11-04). Sign-in (a seeded local account or Sign in
   with Ward, no sign-up), the app at `/ro-housing/`, the API at `/ro-housing-api`, a container on
-  `127.0.0.1:8809` capped at 1 CPU and 1 GiB ([17](../briefs/done/17-ready-for-the-vps.md),
+  `127.0.0.1:8809` capped at 1 CPU (the 1 GiB memory cap went with brief 49, 2026-12-09) ([17](../briefs/done/17-ready-for-the-vps.md),
   [docs/owner-setup.md](../../docs/owner-setup.md)). Local development signs in too. The image
   compiles the API with tsc and runs `node dist/server.js`, no tsx: idle about 112 MiB in
   `docker stats`, down from about 160 ([19](../briefs/done/19-the-api-runs-built-javascript.md)).
