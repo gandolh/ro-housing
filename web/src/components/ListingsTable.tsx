@@ -55,12 +55,27 @@ function StaleRing() {
   return <Icon name="ring" size={12} className="mr-1 inline align-[-1px] text-ink-dim" />;
 }
 
+/** The source's display name, or its id when the sources list has no row for it. */
+function sourceName(sources: Source[], id: string): string {
+  return sources.find((s) => s.id === id)?.displayName ?? id;
+}
+
+/** A long display name wraps inside its cell instead of running into the next one. */
+function SourceBadge({ id, sources }: { id: string; sources: Source[] }) {
+  return (
+    <Badge title={id} className="max-w-full whitespace-normal [overflow-wrap:anywhere]">
+      {sourceName(sources, id)}
+    </Badge>
+  );
+}
+
 function title(l: Listing): string {
   return l.title ?? l.sourceUid;
 }
 
 interface RowProps {
   listing: Listing;
+  sources: Source[];
   stale: boolean;
   onStar: (listing: Listing, starred: boolean) => void;
 }
@@ -110,7 +125,7 @@ function TitleLink({ listing, className }: { listing: Listing; className?: strin
   );
 }
 
-function TableRow({ listing: l, stale, onStar, layout }: RowProps & { layout: Layout }) {
+function TableRow({ listing: l, sources, stale, onStar, layout }: RowProps & { layout: Layout }) {
   const full = layout === "full";
   return (
     <tr
@@ -123,7 +138,7 @@ function TableRow({ listing: l, stale, onStar, layout }: RowProps & { layout: La
         {!full && l.location && <div className="mt-0.5 text-xs text-ink-dim">{l.location}</div>}
       </td>
       <td className={cn(CELL, "group-hover:bg-panel-alt")}>
-        <Badge>{l.sourceId}</Badge>
+        <SourceBadge id={l.sourceId} sources={sources} />
       </td>
       <td className={cn(NUM, "group-hover:bg-panel-alt")}>{l.rooms ?? "—"}</td>
       <td className={cn(NUM, "group-hover:bg-panel-alt")}>{fmtSqm(l.sqm)}</td>
@@ -159,14 +174,14 @@ function TableRow({ listing: l, stale, onStar, layout }: RowProps & { layout: La
   );
 }
 
-function CardItem({ listing: l, stale, onStar }: RowProps) {
+function CardItem({ listing: l, sources, stale, onStar }: RowProps) {
   const dim = stale ? "text-ink-dim" : "";
   return (
     <li
       className={cn("border-b border-rule-soft px-3 pb-2 pt-3 last:border-b-0", stale && "text-ink-dim")}
       data-stale={stale || undefined}
     >
-      <div className="flex min-h-7 items-center gap-3">
+      <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
         <span className="whitespace-nowrap text-xl font-bold">
           {fmtPrice(l.priceEur)}
           <VatMarker show={l.pricePlusVat && l.priceEur !== null} />
@@ -205,7 +220,7 @@ function CardItem({ listing: l, stale, onStar }: RowProps) {
         />
         <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3">
           {l.location && <span>{l.location}</span>}
-          <Badge>{l.sourceId}</Badge>
+          <SourceBadge id={l.sourceId} sources={sources} />
         </div>
       </div>
     </li>
@@ -228,8 +243,8 @@ function Key() {
 }
 
 const COLS: Record<"full" | "mid", number[]> = {
-  full: [0, 104, 48, 68, 108, 104, 152, 76, 100, 88],
-  mid: [0, 96, 48, 68, 108, 104, 84, 88, 60],
+  full: [0, 136, 48, 68, 108, 104, 152, 76, 100, 88],
+  mid: [0, 120, 48, 68, 108, 104, 84, 88, 60],
 };
 
 export function ListingsTable({ listings, sources, onStar, searching = false, starredOnly = false, onClear }: Props) {
@@ -267,7 +282,7 @@ export function ListingsTable({ listings, sources, onStar, searching = false, st
       <>
         <ul className="m-0 grid list-none grid-cols-1 p-0 min-[640px]:grid-cols-2 min-[640px]:[&>li:nth-child(odd)]:border-r min-[640px]:[&>li:nth-child(odd)]:border-r-rule-soft">
           {rows.map(({ l, stale }) => (
-            <CardItem key={l.id} listing={l} stale={stale} onStar={onStar} />
+            <CardItem key={l.id} listing={l} sources={sources} stale={stale} onStar={onStar} />
           ))}
         </ul>
         <Key />
@@ -300,7 +315,7 @@ export function ListingsTable({ listings, sources, onStar, searching = false, st
         </thead>
         <tbody>
           {rows.map(({ l, stale }) => (
-            <TableRow key={l.id} listing={l} stale={stale} onStar={onStar} layout={layout} />
+            <TableRow key={l.id} listing={l} sources={sources} stale={stale} onStar={onStar} layout={layout} />
           ))}
         </tbody>
       </table>

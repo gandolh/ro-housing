@@ -30,7 +30,7 @@ const db = new Database(join(resolve(root), "data", "ro-housing.db"));
 const DAY = 86_400_000;
 const now = Date.now();
 
-const RAN = ["storia", "blitz", "foxfort", "apostu", "primum", "district"];
+const RAN = ["storia", "blitz", "foxfort", "apostu", "primum", "district", "agentie-imo-tm"];
 const DISPLAY_NAMES = {
   storia: "storia.ro",
   blitz: "blitz.ro",
@@ -38,6 +38,7 @@ const DISPLAY_NAMES = {
   apostu: "apostuestate.ro",
   primum: "primum.ro",
   district: "districtestate.ro",
+  "agentie-imo-tm": "agentie-imobiliare-timisoara.ro",
 };
 const FAILED = "blitz";
 
@@ -61,6 +62,20 @@ const LISTINGS = [
   ["storia", "Apartament 3 camere, Dâmbovița, renovat", 3, 64, "Dâmbovița", 6, [112000, 109000]],
   ["blitz", "Garsonieră, Lipovei, etaj 1", 1, 28, "Lipovei", 1, [47000]],
   ["storia", "Apartament 3 camere, Take Ionescu, două băi", 3, 80, "Take Ionescu", 19, [165000, 162000, 159000]],
+  // The long values the layout has to hold: a six-figure price over a four-figure €/m², a "+ TVA" price, and a feed
+  // row with no rooms, size or price from the source with the longest display name.
+  ["storia", "Apartament 2 camere, Lipovei, 125.000 €", 2, 68, "Lipovei", 3, [125000]],
+  [
+    "foxfort",
+    "Apartament 2 camere, Ghiroda, bloc nou, 92.033 € + TVA",
+    2,
+    50,
+    "Ghiroda",
+    4,
+    [92033],
+    { plusVat: true },
+  ],
+  ["agentie-imo-tm", "Apartament de vânzare, Timișoara", null, null, null, 2, []],
 ];
 
 const runAt = now - 60_000;
@@ -94,7 +109,7 @@ LISTINGS.forEach(([source, title, rooms, sqm, location, age, prices, opts], i) =
     uid,
     `https://example.com/${source}/${uid}`,
     title,
-    prices[prices.length - 1],
+    prices.at(-1) ?? null,
     opts?.plusVat ? 1 : null,
     rooms,
     sqm,

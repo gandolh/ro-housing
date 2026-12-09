@@ -30,7 +30,7 @@ The screens show made-up listings from [demo-seed.mjs](docs/images/demo-seed.mjs
 
 ## How it works
 
-Three npm packages. `api/` is a Fastify server on SQLite. `scraper/` is `npm run refresh`: on the owner's computer it runs one scraper per site in turn (cheerio on plain HTML, or a headless Chromium driven by Playwright when a site needs a real browser) and posts each site's listings to the API's import route. `web/` is a React app built with Vite, Tailwind and Base UI, served at `/ro-housing/`; it reaches the API at `/ro-housing-api`, through Vite's proxy in development and Caddy on the VPS. Sign-in comes from ward-auth, a small library vendored into `api/vendor/ward` and `web/vendor/ward`. On the VPS the API runs in one container, capped at one CPU and 1 GiB of memory; Chromium stays on the owner's computer, in `scraper/`.
+Three npm packages. `api/` is a Fastify server on SQLite. `scraper/` is `npm run refresh`: on the owner's computer it runs one scraper per site in turn (cheerio on plain HTML, or a headless Chromium driven by Playwright when a site needs a real browser) and posts each site's listings to the API's import route. `web/` is a React app built with Vite, Tailwind and Base UI, served at `/ro-housing/`; it reaches the API at `/ro-housing-api`, through Vite's proxy in development and Caddy on the VPS. Sign-in comes from ward-auth, a small library vendored into `api/vendor/ward` and `web/vendor/ward`. On the VPS the API runs in one container, capped at one CPU; Chromium stays on the owner's computer, in `scraper/`.
 
 ```mermaid
 flowchart LR

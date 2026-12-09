@@ -22,7 +22,7 @@ prefix to one container on loopback.
 | Route: the API | `/ro-housing-api/*` goes to `127.0.0.1:8809` with the prefix stripped (Caddy's `handle_path`). Keep the browser's `Host` header (Caddy's default): the API's Host check allows `PUBLIC_ORIGIN`'s host and refuses others |
 | Volume | A host data directory bind-mounted at `/data` (`RO_HOUSING_DATA_DIR` in the compose file). It holds `ro-housing.db` (with its `-wal` and `-shm` files: listings, stars, accounts, sessions, and the retired Saved tab's `saved` table, unread since brief 45) (reports from the retired Report button may still sit in `issues/` there; nothing reads or deletes them). Back up the directory, not the file alone |
 | Health check | `GET /api/health` answers `{"ok":true}` with no session: `curl -s http://127.0.0.1:8809/api/health` on the box, or `<production origin>/ro-housing-api/api/health`. The image has its own `HEALTHCHECK` (Node's `fetch`; the slim image has no `wget` or `curl`) |
-| Caps | `cpus: 1.0`, `mem_limit: 1g`, `memswap_limit: 1g`, `pids_limit: 256`, `init: true`, `restart: unless-stopped`. Already in the compose file; see [Caps](#caps) |
+| Limits | `cpus: 1.0`, `init: true`, `restart: unless-stopped`; no memory or task cap. Already in the compose file; see [Caps](#caps) |
 | Outbound network | HTTPS to Ward's issuer. Nothing listens but 8809 |
 | Schedule | None. Listings come in when the owner runs `npm run refresh` on their computer |
 | Database | Starts fresh: the first start creates it and its tables, and the accounts' tables. Nothing to copy or migrate |
@@ -70,17 +70,15 @@ RSS feed:
 - Chromium with one heavy local page open (storia's fixture repeated 200 times): about 190 MiB,
   and the API plus Chromium ran about 90 threads.
 
-A real site's page runs its scripts and loads images, so expect more; the Firecrawl research saw a
-Playwright service peak at 385 MiB on one listing page. Hence 1 GiB for the container: roughly the
-API, a busy Chromium and headroom, leaving the box about 1 GiB. `cpus: 1.0` leaves the other vCPU
-to the rest of the box; a Refresh only runs slower. Nothing on the server opens Chromium since briefs 43 and 45
-(`npm run refresh` scrapes on the owner's computer), and since brief 46 (2026-12-09) the image holds none: the cap now
-covers the API alone, and the Chromium figures above are history. The cap stays at 1 GiB for now; `docker stats` on
-the box after the deploy gives the figure to size it by.
+Those figures were measured with Chromium in the container, which sized a 1 GiB cap. Nothing on the server opens
+Chromium since briefs 43 and 45 (`npm run refresh` scrapes on the owner's computer), and since brief 46 (2026-12-09) the
+image holds none; brief 49 (2026-12-09) took `mem_limit`, `memswap_limit` and `pids_limit` out of the compose file, by
+the owner's rule that an app uses less rather than being capped (only imbatranimOS keeps a cap). The API idles at about
+112 MiB. `cpus: 1.0` stays, so the other vCPU is left to the rest of the box. `docker stats` on the box after the deploy
+shows the real figure.
 
-When the cap is hit, the kernel kills the biggest process in the container, the API: the container restarts
-(`restart: unless-stopped`), an import in progress is lost (the command on the owner's computer reports the server
-unreachable and exits 3), and SQLite keeps what was committed.
+If the API ever dies, the container restarts (`restart: unless-stopped`), an import in progress is lost (the command on
+the owner's computer reports the server unreachable and exits 3), and SQLite keeps what was committed.
 
 ## 1. Register ro-housing in production Ward
 

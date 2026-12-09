@@ -18,9 +18,6 @@ services:
     volumes:
       - ${RO_HOUSING_DATA_DIR:-../data}:/data
     cpus: 1.0
-    mem_limit: 1g
-    memswap_limit: 1g
-    pids_limit: 256
     init: true
     restart: unless-stopped
     healthcheck:
