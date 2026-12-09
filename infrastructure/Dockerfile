@@ -18,14 +18,10 @@ COPY api/src ./src
 RUN npm run build
 
 FROM node:24.22.1-bookworm-slim AS prod
-RUN PLAYWRIGHT_BROWSERS_PATH=/ms-playwright npx -y playwright@1.60.0 install --with-deps --only-shell chromium \
- && rm -rf /var/lib/apt/lists/* /root/.npm
 LABEL org.opencontainers.image.title="ro-housing" \
-      org.opencontainers.image.description="ro-housing API: listings from nine sites and a feed, a shortlist, sign-in"
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      org.opencontainers.image.description="ro-housing API: the listings npm run refresh imports, a starred shortlist, sign-in"
 WORKDIR /app/api
 COPY --from=deps /app/api/node_modules ./node_modules
-RUN node -e "require('playwright').chromium.launch().then((b) => b.close())"
 COPY api/package.json ./
 COPY api/vendor ./vendor
 COPY --from=build /app/api/dist ./dist
@@ -33,7 +29,6 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8809 \
     RO_HOUSING_DB=/data/ro-housing.db \
-    CHROMIUM_DISABLE_DEV_SHM=1 \
     MALLOC_ARENA_MAX=2
 VOLUME /data
 EXPOSE 8809
