@@ -573,3 +573,15 @@ dump the saved flats, then `node cli.ts ro-housing all`. See
 ## [2026-12-05] done | Brief 48: Unslop ro-housing's UI text
 
 The owner approved the unslop pass on 2026-12-05, each owner call at its recommendation (all six kept). The two rows the rethink left standing are built: the sign-in gate's button says Retry, and the server's 500 text reads "The server hit an error. Try again, or check its log." with the three route tests. See [briefs/done/48-unslop-the-ui.md](briefs/done/48-unslop-the-ui.md).
+
+## [2026-12-09] done | Brief 46: the scrapers leave the server image, and Chromium with them
+
+The adapters, `npm run refresh` and the four libraries they use moved with `git mv` into a third npm project,
+`scraper/`, with its own lockfile. Its run test still posts to the API's real import route. The API lost cheerio,
+Playwright, the Chromium postinstall, the browser calls and `CHROMIUM_DISABLE_DEV_SHM`, and no longer seeds sources at
+boot: an import makes each row, so the tests that used the seeded rows insert their own (approved by the controller).
+The image's prod stage dropped Chromium, its launch check and both Chromium settings; it keeps `MALLOC_ARENA_MAX=2`.
+`npm run check` covers the three projects and exits 0. `npm run refresh -- --from` the sample run imported into a
+scratch dev API from the root. The image was not built here. Deploy: `npm ci --prefix scraper` in the checkout, then
+`node cli.ts ro-housing server`, then vps-deploy 54. See
+[briefs/done/46-the-scrapers-leave-the-server-image.md](briefs/done/46-the-scrapers-leave-the-server-image.md).
