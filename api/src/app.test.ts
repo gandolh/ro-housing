@@ -6,6 +6,9 @@ process.env.RO_HOUSING_DB = ":memory:";
 const { buildApp } = await import("./app.ts");
 const { loadConfig } = await import("./config.ts");
 const { db } = await import("./db/index.ts");
+db.exec(
+  `INSERT INTO sources (id, display_name) VALUES ('storia', 'storia.ro'), ('imobiliare-feed', 'imobiliare.ro (RSS)')`,
+);
 const { openAccounts, seedUser } = await import("./plugins/accounts.ts");
 const { upsertListing } = await import("./features/listings/index.ts");
 

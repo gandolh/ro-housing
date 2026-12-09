@@ -4,5 +4,5 @@ export default houseStyle({
   root: import.meta.dirname,
   scripts: ["scripts", "docs/images"],
   playwright: ["e2e/**"],
-  ignores: ["api/**", "web/**", "data/**"],
+  ignores: ["api/**", "scraper/**", "web/**", "data/**"],
 });

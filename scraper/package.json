@@ -1,0 +1,28 @@
+{
+  "name": "ro-housing-scraper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "refresh": "tsx src/scrape/refresh.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "postinstall": "playwright install chromium",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "knip": "knip",
+    "check": "npm run typecheck && npm run lint && npm run knip && npm test",
+    "check:fast": "npm run typecheck && node ../scripts/check-fast.mjs"
+  },
+  "dependencies": {
+    "cheerio": "1.2.0",
+    "playwright": "1.60.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.1",
+    "tsx": "4.22.3",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

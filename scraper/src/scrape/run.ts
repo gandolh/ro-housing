@@ -16,7 +16,7 @@ const EMPTY_NOTE = "0 listings: the search URL or the page may have changed";
 
 const USAGE = [
   "usage: npm run refresh [-- [--source <id>] [--dry-run | --from <file>]]",
-  "  --source <id>   run one source of api/src/scrape/sources.json",
+  "  --source <id>   run one source of scraper/src/scrape/sources.json",
   "  --dry-run       scrape and print each source's run as JSON lines; import nothing",
   "  --from <file>   import a file that --dry-run wrote; scrape nothing",
   "Settings: RO_HOUSING_URL and RO_HOUSING_IMPORT_TOKEN, from the environment or ~/.config/ro-housing/env.",
@@ -129,7 +129,7 @@ export function parseSources(text: string, registry: Readonly<Record<string, Ada
   const seen = new Set<string>();
   for (const { id, url } of parsed.data) {
     if (!Object.hasOwn(registry, id)) {
-      throw new UsageError(`sources.json names "${id}", which has no adapter in api/src/adapters/index.ts.`);
+      throw new UsageError(`sources.json names "${id}", which has no adapter in scraper/src/adapters/index.ts.`);
     }
     if (seen.has(id)) throw new UsageError(`sources.json names "${id}" twice.`);
     if (!isWebUrl(url)) throw new UsageError(`sources.json: the URL for "${id}" is not an http or https link.`);

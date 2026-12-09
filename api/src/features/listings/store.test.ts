@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 process.env.RO_HOUSING_DB = ":memory:";
 const { db } = await import("../../db/index.ts");
+db.exec(
+  `INSERT INTO sources (id, display_name) VALUES ('storia', 'storia.ro'), ('foxfort', 'foxfort.ro'), ('imobiliare-feed', 'imobiliare.ro (RSS)')`,
+);
 const { listListings, markMissingGone, setStarred, upsertListing } = await import("./store.ts");
 
 interface Stored {

@@ -4,6 +4,9 @@ import { testApp } from "../../testing/test-app.ts";
 
 process.env.RO_HOUSING_DB = ":memory:";
 const { db } = await import("../../db/index.ts");
+db.exec(
+  `INSERT INTO sources (id, display_name) VALUES ('storia', 'storia.ro'), ('imobiliare-feed', 'imobiliare.ro (RSS)')`,
+);
 const { listingsRoutes, upsertListing } = await import("./index.ts");
 
 const LISTING_KEYS = [

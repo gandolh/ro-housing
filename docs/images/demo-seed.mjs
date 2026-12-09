@@ -31,6 +31,14 @@ const DAY = 86_400_000;
 const now = Date.now();
 
 const RAN = ["storia", "blitz", "foxfort", "apostu", "primum", "district"];
+const DISPLAY_NAMES = {
+  storia: "storia.ro",
+  blitz: "blitz.ro",
+  foxfort: "foxfort.ro",
+  apostu: "apostuestate.ro",
+  primum: "primum.ro",
+  district: "districtestate.ro",
+};
 const FAILED = "blitz";
 
 const LISTINGS = [
@@ -57,8 +65,10 @@ const LISTINGS = [
 
 const runAt = now - 60_000;
 
+const addSource = db.prepare(`INSERT OR IGNORE INTO sources (id, display_name) VALUES (?, ?)`);
 const markRun = db.prepare(`UPDATE sources SET last_run_at = ?, last_run_ok = ?, last_run_count = ? WHERE id = ?`);
 for (const id of RAN) {
+  addSource.run(id, DISPLAY_NAMES[id]);
   const failed = id === FAILED;
   const found = LISTINGS.filter(([source, , , , , , , opts]) => source === id && !opts?.goneDays).length;
   markRun.run(runAt, failed ? 0 : 1, failed ? null : found, id);

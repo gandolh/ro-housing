@@ -1,13 +1,12 @@
-import type { FastifyInstance } from "fastify";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { afterAll, beforeAll, describe, expect, it, vi, type Mock } from "vitest";
 import type { Adapter, ScrapedListing } from "../adapters/types.ts";
 
 process.env.RO_HOUSING_DB = ":memory:";
-const { buildApp } = await import("../app.ts");
-const { loadConfig } = await import("../config.ts");
-const { db } = await import("../db/index.ts");
+const { buildApp } = await import("../../../api/src/app.ts");
+const { loadConfig } = await import("../../../api/src/config.ts");
+const { db } = await import("../../../api/src/db/index.ts");
 const { ADAPTER_REGISTRY } = await import("../adapters/index.ts");
 const { EXIT, MAX_PAGES, PAGE_PAUSE_MS, parseSources, refresh } = await import("./run.ts");
 
@@ -49,7 +48,7 @@ interface Run {
   posts: string[];
 }
 
-let app: FastifyInstance;
+let app: Awaited<ReturnType<typeof buildApp>>;
 let apiUrl = "";
 
 async function run(
