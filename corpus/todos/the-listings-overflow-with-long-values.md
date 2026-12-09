@@ -1,7 +1,7 @@
 ---
 title: The listings overflow with long values
 created: 2026-12-05
-status: open
+status: promoted
 tags: [fix, web]
 ---
 
@@ -18,3 +18,5 @@ foxfort.ro rows with "+ TVA" prices and two RSS-feed rows with no rooms, size or
 
 Fix: let the card's first row wrap (or drop the history to its own line under 380), and give the Source column room
 for its longest id or show the source's display name shortened. Then the two e2e checks pass on the same data.
+
+Promoted 2026-12-09 to [brief 49](../briefs/todo/49-long-values-stay-inside-the-listings.md).
