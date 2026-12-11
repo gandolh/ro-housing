@@ -46,3 +46,17 @@ The image installs `api` with `npm ci --ignore-scripts`, then `npm rebuild bette
 - [ ] `npm run check` in `api`; `npm run check` at the root; `npm run check` in `scraper`; `npm run check` in `web`: each passes.
 - [ ] `vendor/house-style/` at 1.7.0.
 - [ ] The outcome names each image's npm version; the controller's image build passes.
+
+## Outcome (2026-12-11)
+
+Built in 05b98d7. `vendor/house-style/` is at 1.7.0. Each folder with a lockfile has
+`strict-allow-scripts=true`:
+
+- `api`: approved `better-sqlite3@12.10.0`; denied `esbuild`
+- root: no dependency has an install script, so no `allowScripts` list
+- `scraper`: denied `esbuild`
+- `web`: no dependency has an install script, so no `allowScripts` list
+
+The image's npm stages (`deps`, `build`) build with the change; its npm is 11.19.1, so the setting holds there. No lockfile moved. The image installs with `--ignore-scripts` and rebuilds only `better-sqlite3`; its Dockerfile is unchanged.
+
+**Checks run:** `npm ci` in each folder and `npm run check` (exit 0). **Owner steps:** none; the next image build or install picks it up.

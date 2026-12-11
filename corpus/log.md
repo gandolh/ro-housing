@@ -593,3 +593,7 @@ badge shows the source's display name (the id in its title) in a wider column an
 Rooms cell. The demo seed holds rows of those shapes, and both e2e checks were seen failing on them, then passing. The
 compose file lost `mem_limit`, `memswap_limit` and `pids_limit`. Deploy: `node cli.ts ro-housing server`. See
 [briefs/done/49-long-values-stay-inside-the-listings.md](briefs/done/49-long-values-stay-inside-the-listings.md).
+
+## [2026-12-11] done | Brief 50: dependency install scripts run only when approved
+
+05b98d7. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. `api`: approved `better-sqlite3@12.10.0`; denied `esbuild`. root: no dependency has an install script, so no `allowScripts` list. `scraper`: denied `esbuild`. `web`: no dependency has an install script, so no `allowScripts` list. The image installs with `--ignore-scripts` and rebuilds only `better-sqlite3`; its Dockerfile is unchanged. See [the brief](briefs/done/50-house-style-1-7-0-install-scripts-run-only-when-approved.md).
