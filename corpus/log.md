@@ -601,3 +601,7 @@ compose file lost `mem_limit`, `memswap_limit` and `pids_limit`. Deploy: `node c
 ## [2026-12-12] todo | Brief 51 filed: the listings page's loading state
 
 One React warning is left. [51](briefs/todo/51-the-listings-page-knows-it-is-loading-without-an-effect.md) derives the loading state, makes the rule an error again and moves the API's hand-kept compiler flags from the todo to the wiki as a standing exception.
+
+## [2026-12-12] todo | Brief 52 filed: security updates: Chromium 160 in the scraper, Node 24.24.0 and Debian 13
+
+The owner asked for an audit of every dependency, not only npm's, with upgrades where there is a known fault, the end of support or a fix we need. The scraper opens outside sites in a Chromium twelve major versions behind, which is the one place here where an old browser meets pages nobody in this project wrote. [Brief 52](briefs/todo/52-security-updates-chromium-160-in-the-scraper-node-24-24-0-and-debian-13.md) has the versions, the reasons and the checks. The new versions were only resolved in a copy of the lockfile; nothing was installed or changed here.
