@@ -597,3 +597,7 @@ compose file lost `mem_limit`, `memswap_limit` and `pids_limit`. Deploy: `node c
 ## [2026-12-11] done | Brief 50: dependency install scripts run only when approved
 
 05b98d7. house-style 1.7.0: `npm ci` fails on an install script `package.json` has not reviewed. `api`: approved `better-sqlite3@12.10.0`; denied `esbuild`. root: no dependency has an install script, so no `allowScripts` list. `scraper`: denied `esbuild`. `web`: no dependency has an install script, so no `allowScripts` list. The image installs with `--ignore-scripts` and rebuilds only `better-sqlite3`; its Dockerfile is unchanged. See [the brief](briefs/done/50-house-style-1-7-0-install-scripts-run-only-when-approved.md).
+
+## [2026-12-12] todo | Brief 51 filed: the listings page's loading state
+
+One React warning is left. [51](briefs/todo/51-the-listings-page-knows-it-is-loading-without-an-effect.md) derives the loading state, makes the rule an error again and moves the API's hand-kept compiler flags from the todo to the wiki as a standing exception.
